@@ -270,6 +270,50 @@ footer ol,footer ul{margin:0;padding-left:18px}
 .prose ul,.prose ol{margin:0 0 1em;padding-left:22px}.prose table{border-collapse:collapse;margin:0 0 1em;font-size:.88rem;display:block;overflow-x:auto}
 .prose td,.prose th{white-space:normal;text-align:left;vertical-align:top}
 @media (max-width:600px){.prose{padding:16px}}
+.tasks{border:2px solid var(--warn);background:var(--surface);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.tk-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tk-head h3{font-size:1.05rem}
+.tk-state{font-size:.8rem;color:var(--muted)}
+.tk-state.off{color:var(--warn)}
+.tk{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px}
+.tk-t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tk-t b{font-size:.95rem}
+.tk-rec{font-size:.84rem;color:var(--ok);background:var(--ok-soft);border-radius:6px;padding:6px 10px;margin:0}
+.tk p{margin:0}
+.dir{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;background:var(--bg)}
+.dir.on{border-color:var(--accent);background:var(--accent-soft)}
+.dir>label,.opt{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-weight:600;font-size:.92rem}
+.dir input,.opt input{margin-top:3px;width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.opt{font-weight:400;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);flex-direction:row}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt .k{font-weight:700;flex:none}
+.opt small{display:block;color:var(--muted);font-size:.8rem;margin-top:3px}
+.badge{font-size:.7rem;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;white-space:nowrap}
+.dir .meta2{font-size:.8rem;color:var(--muted)}
+.drafts{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.drafts li{font-size:.86rem}
+.drafts .en{font-family:Georgia,"Times New Roman",serif}
+.drafts .new .en{background:var(--warn-soft)}
+.drafts small{display:block;color:var(--faint);font-size:.74rem}
+.ctx{font-family:Georgia,"Times New Roman",serif;font-size:.88rem;border-left:3px solid var(--line);padding:6px 10px;display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:0 6px 6px 0}
+.ctx .cur{background:var(--warn-soft);padding:4px 6px;border-radius:4px;white-space:pre-wrap}
+.ctx .side{color:var(--faint)}
+.ctx .lab{font-family:inherit;font-size:.7rem;color:var(--muted);font-weight:600;font-family:system-ui,sans-serif}
+.say{margin:0;padding-left:18px;font-size:.86rem}
+.tasks textarea{font:inherit;font-size:.9rem;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}
+.tasks textarea.en{font-family:Georgia,"Times New Roman",serif;font-size:.95rem;line-height:1.5}
+.tasks textarea:focus-visible,.tasks button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tasks textarea:disabled,.tasks input:disabled{opacity:.6;cursor:not-allowed}
+.wc{font-size:.76rem;color:var(--muted);text-align:right}
+.reply{font-size:.84rem;background:var(--info-soft);color:var(--ink);border-left:3px solid var(--info);padding:6px 10px;border-radius:0 6px 6px 0}
+.reply b{color:var(--info)}
+.tk-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.tk-foot button{font:inherit;font-size:.9rem;padding:8px 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);cursor:pointer;font-weight:600}
+.tk-foot button:disabled{opacity:.6;cursor:default}
+.tk-msg{font-size:.84rem;color:var(--muted)}
+.tk-msg.ok{color:var(--ok)}.tk-msg.err{color:var(--bad)}
+.todo-link{display:inline-block;font-size:.82rem;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:3px 10px;border-radius:999px;text-decoration:none}
+@media (max-width:520px){.tasks{padding:12px}}
 </style>
 
 <div class="wrap">
@@ -433,7 +477,7 @@ function renderSchool(id){
 }
 const FIGMA="https://www.figma.com/design/cSLecj5hGDRfUvZDjnOg7y/Portfolio-Work?node-id=1732-2";
 function fullLink(e){
-  if((DATA.full||{})[e.id])return `<a class="full" href="#read/${e.id}">看全文 →</a>`;
+  if((DATA.full||{})[e.id])return `${tkCount(e.id)?`<a class="todo-link" href="#read/${e.id}">${tkCount(e.id)} 项等你决定或手写 →</a> `:""}<a class="full" href="#read/${e.id}">看全文 →</a>`;
   if(e.link)return `<a class="full" href="${esc(e.link)}" target="_blank" rel="noopener">看完整脚本和提示卡 ↗</a>`;
   return "";
 }
@@ -480,10 +524,11 @@ function renderRead(id){
     <div><div class="eyebrow">${esc(e.school.name)}</div><h2 style="font-size:1.4rem">${esc(e.title)}</h2>
     <p class="meta">${esc(e.version)} · ${e.words?e.words.toLocaleString()+" 词 · ":""}上限 ${esc(e.limit)} · <span class="pill ${e.status}">${STATUS[e.status]}</span></p>
     <p class="meta">这是 ${esc(DATA.fullAsOf||"")} 从文书文件夹读到的版本。本地 session 改稿后，我刷新工作台时会同步。可以直接选中一段文字留评论。</p></div>
+    ${tasksHtml(id)}
     ${briefHtml(id)}
     <h3 style="margin:6px 0 0">正文</h3>
     <article class="prose" id="e-${e.id}">${mdHtml(txt)}</article>${askBlock(e.id)}</div>`;
-  showAsks();
+  showAsks();tkFill(v);
 }
 function bookCard(b){return `<article class="card book" id="b-${b.id}">
     <div class="card-top"><div><h3>${esc(b.title)}</h3><span class="ver">Figma 第 ${esc(b.row)} 行 · ${esc(b.owner)}</span></div><span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></div>
@@ -586,6 +631,129 @@ function closeLB(){if(LB){LB.hidden=true;document.body.style.overflow=""}}
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-lb]");if(t){ev.preventDefault();openLB(t.dataset.lb,+t.dataset.i||0)}});
 document.addEventListener("keydown",ev=>{if(!LB||LB.hidden)return;if(ev.key==="Escape")closeLB();else if(ev.key==="ArrowRight")stepLB(1);else if(ev.key==="ArrowLeft")stepLB(-1)});
 
+
+// Working steps (待办): Jeff picks directions and hand-writes; saved to db "inputs/<essay>__<task>".
+// Claude's notes per item come back in db "replies/<essay>__<task>" ({text, at}).
+let DB=null, DB_STATE="loading", INPUTS={}, REPLIES={}, ME="";
+const SAVE_Q={};
+function tkCount(id){const T=(DATA.tasks||{})[id];if(!T)return 0;return T.items.filter(it=>it.level!=="可选"&&!it.done).length}
+function wcount(s){return (s||"").split(/\s+/).filter(Boolean).length}
+function tkLevel(l){return `<span class="pill ${l==="必须"?"fail":l==="扫描后如仍被标再写"||l==="可选"?"draft":"you"}">${esc(l)}</span>`}
+function tkCtx(it){return `<div class="ctx">${it.before?`<div class="side"><span class="lab">前一句</span><br>${esc(it.before)}</div>`:""}<div><span class="lab">现在的句子（要换掉的）</span><div class="cur">${esc(it.current)}</div></div>${it.after?`<div class="side"><span class="lab">后一句（不动）</span><br>${esc(it.after)}</div>`:""}</div>`}
+function tkItem(eid,it){
+  const k=`${eid}__${it.id}`;let body="";
+  if(it.type==="dirs"){
+    body=`${it.rec?`<p class="tk-rec">${esc(it.rec)}</p>`:""}${it.dirs.map(d=>`<div class="dir" data-dir="${d.n}">
+      <label><input type="checkbox" data-f="dir" value="${d.n}"><span>${d.n}. ${esc(d.title)}${d.rec?`<span class="badge">推荐</span>`:""}<span class="meta2" style="display:block;font-weight:400">放在：${esc(d.where)}</span></span></label>
+      <div class="meta2">事实：${esc(d.facts)}</div>
+      <ol class="drafts">${d.drafts.map(x=>`<li class="${x.new?"new":""}"><span class="en">${esc(x.t)}</span><small>${x.new?"〔新写〕":""}${esc(x.src)}</small></li>`).join("")}</ol>
+      <div class="meta2">${esc(d.note)}</div>
+      <textarea data-f="dirnote" data-n="${d.n}" rows="2" placeholder="留哪几句、怎么改（可选）。比如：只要前两句；serviceman 去掉；或者直接写你自己的英文句子"></textarea>
+    </div>`).join("")}<textarea data-f="note" rows="2" placeholder="对方向的其他说明（可选）"></textarea>`;
+  }else if(it.type==="choice"){
+    body=`${it.ask?`<p class="meta2" style="font-size:.86rem">${esc(it.ask)}</p>`:""}${it.options.map(o=>`<label class="opt"><input type="radio" name="r-${k}" data-f="choice" value="${esc(o.k)}"><span class="k">${esc(o.k)}</span><span><span class="${/[a-z]{4}/.test(o.label)?"en":""}">${esc(o.label)}</span>${o.rec?`<span class="badge">推荐</span>`:""}<small>${esc(o.note||"")}</small></span></label>`).join("")}<textarea data-f="note" rows="2" placeholder="备注（可选）"></textarea>`;
+  }else if(it.type==="write"){
+    body=`${tkCtx(it)}${it.flag?`<p class="meta2" style="font-size:.82rem">检测：${esc(it.flag)}</p>`:""}
+      <div><b style="font-size:.86rem">要说的</b><ul class="say">${(it.say||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>
+      <p style="font-size:.84rem"><b>长度：</b>${esc(it.target||"")}</p>
+      <textarea class="en" data-f="text" rows="6" lang="en" spellcheck="true" placeholder="在这里写你的英文句子。整句说，像跟朋友讲。"></textarea><div class="wc" data-wc>0 词</div>
+      <textarea data-f="note" rows="2" placeholder="给 Claude 的备注（可选，中文也行）"></textarea>`;
+  }else{
+    body=`<textarea data-f="text" rows="3" placeholder="想到别的要改的地方，写在这里（中英文都行）"></textarea>`;
+  }
+  return `<div class="tk" data-k="${k}" data-eid="${eid}" data-tid="${esc(it.id)}" data-type="${it.type}">
+    <div class="tk-t"><b>${esc(it.title)}</b>${tkLevel(it.done?"已完成":it.level)}<span class="tk-saved meta2"></span></div>
+    ${body}<div class="reply" data-reply hidden></div></div>`;
+}
+function tasksHtml(id){
+  const T=(DATA.tasks||{})[id];if(!T)return"";
+  return `<section class="tasks" id="tasks-${id}" aria-label="待办">
+    <div class="tk-head"><h3>待办：要你决定和手写的</h3><span class="tk-state" data-tkstate></span></div>
+    <p style="margin:0;font-size:.9rem">${esc(T.intro)}</p>
+    ${T.items.map(it=>tkItem(id,it)).join("")}
+    <div class="tk-foot"><button type="button" data-tksend="${id}">填好了，告诉 Claude</button><span class="tk-msg" data-tkmsg></span></div>
+    <p class="meta2" style="margin:0;font-size:.78rem">打字会自动保存（每项右上角显示保存时间），关掉页面也不丢。Claude 每次刷新工作台都会读一遍，转给负责这篇的 session；session 的回复会显示在对应那一项下面。</p>
+  </section>`;
+}
+function tkStateText(){
+  return DB_STATE==="ok"?"自动保存已开":DB_STATE==="loading"?"正在连接保存…":"这里不能保存：请在 Claude 里打开工作台填写";
+}
+function tkFill(root){
+  root=root||document;
+  root.querySelectorAll("[data-tkstate]").forEach(s=>{s.textContent=tkStateText();s.className="tk-state"+(DB_STATE==="ok"?"":" off")});
+  root.querySelectorAll(".tk").forEach(el=>{
+    const v=INPUTS[el.dataset.k]||{},ro=DB_STATE!=="ok";
+    el.querySelectorAll("input,textarea").forEach(x=>{x.disabled=ro});
+    if(!el.contains(document.activeElement)||!el.dataset.touched){
+      el.querySelectorAll('[data-f="dir"]').forEach(c=>{c.checked=(v.choices||[]).map(String).includes(c.value);c.closest(".dir").classList.toggle("on",c.checked)});
+      el.querySelectorAll('[data-f="choice"]').forEach(c=>{c.checked=v.choice===c.value;c.closest(".opt").classList.toggle("on",c.checked)});
+      el.querySelectorAll('[data-f="dirnote"]').forEach(t=>{if(t!==document.activeElement)t.value=(v.dirNotes||{})[t.dataset.n]||""});
+      el.querySelectorAll('[data-f="text"]').forEach(t=>{if(t!==document.activeElement)t.value=v.text||""});
+      el.querySelectorAll('[data-f="note"]').forEach(t=>{if(t!==document.activeElement)t.value=v.note||""});
+    }
+    const wc=el.querySelector("[data-wc]"),tx=el.querySelector('[data-f="text"]');if(wc&&tx)wc.textContent=wcount(tx.value)+" 词";
+    const sv=el.querySelector(".tk-saved");if(sv&&!el.dataset.pending)sv.textContent=v.updatedAt?"已保存 "+new Date(v.updatedAt).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+    const r=REPLIES[el.dataset.k],rb=el.querySelector("[data-reply]");
+    if(rb){if(r&&r.text){rb.hidden=false;rb.innerHTML=`<b>Claude${r.at?" · "+esc(new Date(r.at).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})):""}：</b>${esc(r.text)}`}else rb.hidden=true}
+  });
+}
+function tkCollect(el){
+  const o={essay:el.dataset.eid,task:el.dataset.tid,type:el.dataset.type,updatedAt:new Date().toISOString()};
+  if(ME)o.by=ME;
+  const ch=[...el.querySelectorAll('[data-f="dir"]:checked')].map(c=>+c.value);if(el.querySelector('[data-f="dir"]'))o.choices=ch;
+  const r=el.querySelector('[data-f="choice"]:checked');if(el.querySelector('[data-f="choice"]'))o.choice=r?r.value:"";
+  const dn={};el.querySelectorAll('[data-f="dirnote"]').forEach(t=>{if(t.value.trim())dn[t.dataset.n]=t.value});if(el.querySelector('[data-f="dirnote"]'))o.dirNotes=dn;
+  const tx=el.querySelector('[data-f="text"]');if(tx)o.text=tx.value;
+  const nt=el.querySelector('[data-f="note"]');if(nt)o.note=nt.value;
+  return o;
+}
+async function tkSave(el){
+  if(!DB||DB_STATE!=="ok")return;
+  const k=el.dataset.k,q=SAVE_Q[k]||(SAVE_Q[k]={busy:false,again:false});
+  if(q.busy){q.again=true;return}
+  q.busy=true;const sv=el.querySelector(".tk-saved");
+  try{do{q.again=false;const body=tkCollect(el);if(sv)sv.textContent="保存中…";await DB.collection("inputs").doc(k).set(body);INPUTS[k]=body}while(q.again);
+    delete el.dataset.pending;if(sv)sv.textContent="已保存 "+new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){if(sv)sv.textContent=e&&e.code==="permission_denied"?"没有保存权限":"没保存上，内容还在，稍后会再试";el.dataset.pending="1";setTimeout(()=>{SAVE_Q[k].busy=false;tkSave(el)},8000);return}
+  q.busy=false;
+}
+const TK_T={};
+document.addEventListener("input",ev=>{
+  const el=ev.target.closest(".tasks .tk");if(!el)return;el.dataset.touched="1";el.dataset.pending="1";
+  if(ev.target.matches('[data-f="dir"]'))ev.target.closest(".dir").classList.toggle("on",ev.target.checked);
+  if(ev.target.matches('[data-f="choice"]'))el.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.querySelector("input").checked));
+  const wc=el.querySelector("[data-wc]"),tx=el.querySelector('[data-f="text"]');if(wc&&tx)wc.textContent=wcount(tx.value)+" 词";
+  const sv=el.querySelector(".tk-saved");if(sv)sv.textContent="还没保存…";
+  clearTimeout(TK_T[el.dataset.k]);TK_T[el.dataset.k]=setTimeout(()=>tkSave(el),ev.target.tagName==="TEXTAREA"?1200:100);
+});
+document.addEventListener("focusout",ev=>{const el=ev.target.closest&&ev.target.closest(".tasks .tk");if(el&&el.dataset.pending){clearTimeout(TK_T[el.dataset.k]);tkSave(el)}});
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("[data-tksend]");if(!b)return;
+  const id=b.dataset.tksend,sec=document.getElementById("tasks-"+id),msg=sec.querySelector("[data-tkmsg]");
+  sec.querySelectorAll(".tk[data-pending]").forEach(el=>{clearTimeout(TK_T[el.dataset.k]);tkSave(el)});
+  if(DB_STATE!=="ok"){msg.className="tk-msg err";msg.textContent="这里存不了。请在 Claude 里打开工作台再填。";return}
+  const e=allEssays().find(x=>x.id===id);
+  const lines=[...sec.querySelectorAll(".tk")].map(el=>{const v=tkCollect(el),t=el.querySelector(".tk-t b").textContent;const bits=[];
+    if(v.choices&&v.choices.length)bits.push("选了方向 "+v.choices.join("、"));if(v.choice)bits.push("选 "+v.choice);if(v.text&&v.text.trim())bits.push("写了 "+wcount(v.text)+" 词");
+    if(v.dirNotes&&Object.keys(v.dirNotes).length)bits.push("方向备注 "+Object.keys(v.dirNotes).join("、"));if(v.note&&v.note.trim())bits.push("有备注");
+    return bits.length?`· ${t}：${bits.join("，")}`:""}).filter(Boolean);
+  if(!lines.length){msg.className="tk-msg err";msg.textContent="还没填任何一项。";return}
+  b.disabled=true;msg.className="tk-msg";msg.textContent="保存并通知中…";
+  try{await DB.collection("inputs").doc(id+"__done").set({essay:id,task:"done",at:new Date().toISOString(),summary:lines.join("\n"),by:ME||""})}catch(_){}
+  let sent=false;
+  if(COM&&COM_MODE==="send"){try{const anchor=await COM.anchorFor(sec);await COM.sendToClaude({anchor,text:(`【工作台填好了 · ${e?e.school.name+" · "+e.title:id}】\n`+lines.join("\n")+"\n（全文在工作台 inputs 里）").slice(0,3900)});sent=true}catch(_){}}
+  b.disabled=false;msg.className="tk-msg ok";
+  msg.textContent=sent?"已保存，也通知 Claude 了。Claude 会转给负责这篇的 session，回复会出现在各项下面。":"已保存。在项目里跟 Claude 说一声\"工作台填好了\"，或者等今晚 11 点刷新时会读到。";
+});
+(async()=>{
+  const timer=setTimeout(()=>{if(DB_STATE==="loading"){DB_STATE="off";tkFill()}},10000);
+  try{DB=await window.claude?.use?.("db")}catch(_){DB=null}
+  if(!DB){clearTimeout(timer);DB_STATE="off";tkFill();return}
+  try{const u=await window.claude?.use?.("user");if(u&&u.name)ME=String(await u.name()||"")}catch(_){}
+  let got=0;const ready=()=>{if(++got>=1){clearTimeout(timer);DB_STATE="ok";tkFill()}};
+  DB.collection("inputs").onSnapshot(s=>{INPUTS={};s.docs.forEach(d=>{if(d.exists)INPUTS[d.id]=d.data()});ready();tkFill()},err=>{clearTimeout(timer);DB_STATE="off";tkFill()});
+  DB.collection("replies").onSnapshot(s=>{REPLIES={};s.docs.forEach(d=>{if(d.exists)REPLIES[d.id]=d.data()});tkFill()},()=>{});
+})();
 
 // Per-card comments that reach Claude
 let COM=null, COM_MODE="none";
