@@ -470,10 +470,11 @@ function renderSchool(id){
     ${(DATA.schoolNotes||{})[id]?`<div class="note">${esc(DATA.schoolNotes[id])}</div>`:""}
     <div><h2>需要交的材料</h2><p class="legend">官方要求逐项对照官网，标了来源和核实日期。</p></div>
     ${grp("req","必交")}${grp("opt","选交")}${grp("no","不需要")}
+    ${tasksHtml("school-"+s.id)}
     <div><h2>文书</h2></div><div class="cards">${s.essays.map(card).join("")}</div>
     ${books.length?`<div><h2>作品集</h2></div><div class="cards">${books.map(bookCard).join("")}</div>`:""}`;
   v.querySelectorAll("[data-jump]").forEach(a=>a.onclick=ev=>{ev.preventDefault();document.getElementById(a.dataset.jump)?.scrollIntoView({behavior:"smooth",block:"center"})});
-  showAsks();
+  showAsks();tkFill(v);
 }
 const FIGMA="https://www.figma.com/design/cSLecj5hGDRfUvZDjnOg7y/Portfolio-Work?node-id=1732-2";
 function fullLink(e){
@@ -639,7 +640,7 @@ const SAVE_Q={};
 function tkCount(id){const T=(DATA.tasks||{})[id];if(!T)return 0;return T.items.filter(it=>it.level!=="可选"&&!it.done).length}
 function wcount(s){return (s||"").split(/\s+/).filter(Boolean).length}
 function tkLevel(l){return `<span class="pill ${l==="必须"?"fail":l==="扫描后如仍被标再写"||l==="可选"?"draft":"you"}">${esc(l)}</span>`}
-function tkCtx(it){return `<div class="ctx">${it.before?`<div class="side"><span class="lab">前一句</span><br>${esc(it.before)}</div>`:""}<div><span class="lab">现在的句子（要换掉的）</span><div class="cur">${esc(it.current)}</div></div>${it.after?`<div class="side"><span class="lab">后一句（不动）</span><br>${esc(it.after)}</div>`:""}</div>`}
+function tkCtx(it){if(!it.current&&!it.before)return"";return `<div class="ctx">${it.before?`<div class="side"><span class="lab">前一句</span><br>${esc(it.before)}</div>`:""}${it.current?`<div><span class="lab">现在的句子（要换掉的）</span><div class="cur">${esc(it.current)}</div></div>`:""}${it.after?`<div class="side"><span class="lab">后一句（不动）</span><br>${esc(it.after)}</div>`:""}</div>`}
 function tkItem(eid,it){
   const k=`${eid}__${it.id}`;let body="";
   if(it.type==="dirs"){
@@ -654,9 +655,9 @@ function tkItem(eid,it){
     body=`${it.ask?`<p class="meta2" style="font-size:.86rem">${esc(it.ask)}</p>`:""}${it.options.map(o=>`<label class="opt"><input type="radio" name="r-${k}" data-f="choice" value="${esc(o.k)}"><span class="k">${esc(o.k)}</span><span><span class="${/[a-z]{4}/.test(o.label)?"en":""}">${esc(o.label)}</span>${o.rec?`<span class="badge">推荐</span>`:""}<small>${esc(o.note||"")}</small></span></label>`).join("")}<textarea data-f="note" rows="2" placeholder="备注（可选）"></textarea>`;
   }else if(it.type==="write"){
     body=`${tkCtx(it)}${it.flag?`<p class="meta2" style="font-size:.82rem">检测：${esc(it.flag)}</p>`:""}
-      <div><b style="font-size:.86rem">要说的</b><ul class="say">${(it.say||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>
+      ${(it.say||[]).length?`<div><b style="font-size:.86rem">${it.level==="口述"?"现稿里的事实（帮你想起来，记错的直接纠正）":"要说的"}</b><ul class="say">${it.say.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>`:""}
       <p style="font-size:.84rem"><b>长度：</b>${esc(it.target||"")}</p>
-      <textarea class="en" data-f="text" rows="6" lang="en" spellcheck="true" placeholder="在这里写你的英文句子。整句说，像跟朋友讲。"></textarea><div class="wc" data-wc>0 词</div>
+      <textarea class="en" data-f="text" rows="${it.level==="要你回"||it.level==="你来做"?2:it.level==="口述"?4:6}" lang="en" spellcheck="true" placeholder="${it.level==="口述"?"直接写下你会怎么讲，中英混着都行":it.level==="要你回"||it.level==="你来做"?"在这里回答":"在这里写你的英文句子。整句说，像跟朋友讲。"}"></textarea><div class="wc" data-wc>0 词</div>
       <textarea data-f="note" rows="2" placeholder="给 Claude 的备注（可选，中文也行）"></textarea>`;
   }else{
     body=`<textarea data-f="text" rows="3" placeholder="想到别的要改的地方，写在这里（中英文都行）"></textarea>`;
@@ -668,7 +669,7 @@ function tkItem(eid,it){
 function tasksHtml(id){
   const T=(DATA.tasks||{})[id];if(!T)return"";
   return `<section class="tasks" id="tasks-${id}" aria-label="待办">
-    <div class="tk-head"><h3>待办：要你决定和手写的</h3><span class="tk-state" data-tkstate></span></div>
+    <div class="tk-head"><h3>${id.startsWith("school-")?"待办：这所学校要你定或做的":"待办：要你决定和手写的"}</h3><span class="tk-state" data-tkstate></span></div>
     <p style="margin:0;font-size:.9rem">${esc(T.intro)}</p>
     ${T.items.map(it=>tkItem(id,it)).join("")}
     <div class="tk-foot"><button type="button" data-tksend="${id}">填好了，告诉 Claude</button><span class="tk-msg" data-tkmsg></span></div>
