@@ -1,0 +1,590 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>申研文书工作台</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a desk ledger. Deadline rail on top, "waiting on you" tray, then four views (by school, experience matrix, repeated sentences, detector log). */
+:root{
+  --bg:#F3F5F7; --surface:#FFFFFF; --sunk:#EBEEF2; --ink:#17202B; --muted:#5A6573; --faint:#8A94A2; --line:#D9DEE5;
+  --accent:#2E5B88; --accent-soft:#E3ECF5;
+  --ok:#23744A; --ok-soft:#E1F1E7; --warn:#9A6200; --warn-soft:#FBEFD8; --bad:#B0281F; --bad-soft:#F9E3E0; --info:#3D55B8; --info-soft:#E4E8F8; --idle:#6B7380; --idle-soft:#ECEEF1;
+  --sans:"IBM Plex Sans","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --surface:#1A2028; --sunk:#222932; --ink:#E6EAF0; --muted:#A3ADBA; --faint:#7C8695; --line:#2F3742;
+  --accent:#8DB4DE; --accent-soft:#22344A;
+  --ok:#6CCB94; --ok-soft:#173326; --warn:#E5B45A; --warn-soft:#3A2D12; --bad:#F08A80; --bad-soft:#3D1D1A; --info:#9EADF0; --info-soft:#232B4A; --idle:#A3ADBA; --idle-soft:#262C35; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --surface:#1A2028; --sunk:#222932; --ink:#E6EAF0; --muted:#A3ADBA; --faint:#7C8695; --line:#2F3742;
+  --accent:#8DB4DE; --accent-soft:#22344A;
+  --ok:#6CCB94; --ok-soft:#173326; --warn:#E5B45A; --warn-soft:#3A2D12; --bad:#F08A80; --bad-soft:#3D1D1A; --info:#9EADF0; --info-soft:#232B4A; --idle:#A3ADBA; --idle-soft:#262C35; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600}
+h1{font-size:1.75rem;letter-spacing:-.01em}
+h2{font-size:1.2rem}
+h3{font-size:1rem}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:flex-end}
+header p{margin:4px 0 0;color:var(--muted);font-size:.88rem;max-width:62ch}
+
+/* deadline rail */
+.rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stop{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.stop:hover,.stop:focus-visible{border-color:var(--accent);outline:none}
+.stop .d{font-family:var(--mono);font-size:1.25rem;font-weight:500;line-height:1}
+.stop .n{font-weight:600;font-size:.9rem;line-height:1.3}
+.stop .left{font-size:.78rem;color:var(--muted)}
+.stop.soon .d{color:var(--bad)}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--idle-soft);border:1.5px solid var(--idle)}
+.dot.final{background:var(--ok);border-color:var(--ok)}
+.dot.passed{background:var(--ok-soft);border-color:var(--ok)}
+.dot.review,.dot.decide{background:var(--warn-soft);border-color:var(--warn)}
+.dot.fail{background:var(--bad-soft);border-color:var(--bad)}
+.dot.record{background:var(--info-soft);border-color:var(--info)}
+.dot.draft{background:var(--sunk);border-color:var(--muted)}
+
+/* tray */
+.tray{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.tray ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 24px}
+.tray li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:.9rem;min-width:0}
+.tray li b{font-weight:600}
+
+/* tabs */
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs a{padding:10px 14px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+nav.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.view{display:flex;flex-direction:column;gap:32px}
+
+/* school */
+.school{display:flex;flex-direction:column;gap:12px;scroll-margin-top:16px}
+.school-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.school-head .meta{font-size:.84rem;color:var(--muted)}
+.school-sum{margin:0;font-size:.92rem;color:var(--muted);max-width:80ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card-top h3{font-size:.98rem;line-height:1.35}
+.ver{font-size:.78rem;color:var(--faint);font-family:var(--mono)}
+.pill{font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.pill.final{background:var(--ok);color:var(--surface)}
+.pill.passed{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.pill.review,.pill.decide{background:var(--warn-soft);color:var(--warn)}
+.pill.fail{background:var(--bad-soft);color:var(--bad)}
+.pill.record{background:var(--info-soft);color:var(--info)}
+.pill.draft{background:var(--sunk);color:var(--muted)}
+.pill.todo{background:var(--idle-soft);color:var(--idle)}
+.wc{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+.bar{height:5px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.over{background:var(--bad)}
+.field{display:flex;flex-direction:column;gap:2px}
+.field .eyebrow{font-size:.68rem}
+.field p{margin:0;font-size:.88rem}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:.75rem;padding:1px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.tag.theme{background:var(--sunk);color:var(--muted)}
+.det{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.82rem;background:var(--sunk);border-radius:6px;padding:8px 10px}
+.det .k{color:var(--faint)}
+.det.none{display:block;color:var(--muted)}
+.next{font-size:.84rem;border-top:1px dashed var(--line);padding-top:8px}
+.next b{font-weight:600}
+.path{font-family:var(--mono);font-size:.7rem;color:var(--faint);word-break:break-all}
+.parts{font-size:.78rem;color:var(--muted)}
+a{color:var(--accent)}
+
+/* matrix */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;font-size:.82rem;width:100%}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th.rowh,td.rowh{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1;border-right:1px solid var(--line)}
+thead th{font-weight:500;color:var(--muted);vertical-align:bottom}
+thead tr.sch th{font-weight:600;color:var(--ink);border-bottom:none}
+th.sep,td.sep{border-left:1px solid var(--line)}
+.mk{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.mk.t{background:var(--muted)}
+td .cnt{font-family:var(--mono);color:var(--faint)}
+tr.hot td.rowh{color:var(--bad)}
+.legend{font-size:.82rem;color:var(--muted);margin:0}
+
+/* overlap */
+.dup{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.dup blockquote{margin:0;font-size:.9rem;padding-left:12px;border-left:2px solid var(--line)}
+.dup .where{display:flex;gap:6px;flex-wrap:wrap}
+.dup .where span{font-size:.74rem;font-weight:600;color:var(--accent)}
+.dup .where em{font-style:normal;color:var(--muted);font-weight:400}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
+.note{background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:.86rem}
+.note ul{margin:4px 0 0;padding-left:18px}
+
+/* detector table */
+td.l,th.l{text-align:left;white-space:normal;min-width:120px}
+.yes{color:var(--ok);font-weight:600}.no{color:var(--bad);font-weight:600}.na{color:var(--faint)}
+
+.ask{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.ask button{font:inherit;font-size:.84rem;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--accent);cursor:pointer;align-self:flex-start}
+.ask button:focus-visible,.ask textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ask button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.ask button:disabled{opacity:.6;cursor:default}
+.ask-form{display:flex;flex-direction:column;gap:6px}
+.ask textarea{font:inherit;font-size:.88rem;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}
+.ask-row{display:flex;gap:8px;flex-wrap:wrap}
+.ask-msg{margin:0;font-size:.82rem;color:var(--muted)}
+.ask-msg.ok{color:var(--ok)}.ask-msg.err{color:var(--bad)}
+.mat{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-margin-top:16px}
+.mat-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mat-head .meta{font-size:.82rem;color:var(--muted)}
+.prog{text-align:left;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);min-width:200px}
+.prog .pbar{flex:1;height:6px}
+.prog .pbar i{background:var(--ok)}
+.mrow{display:grid;grid-template-columns:110px 96px minmax(0,1fr);gap:4px 14px;padding:10px 18px;border-top:1px solid var(--line);font-size:.86rem;align-items:baseline}
+.mrow:first-of-type{border-top:none}
+.mrow .k{color:var(--faint);font-size:.78rem}
+.mrow .t b{font-weight:600}
+.mrow .t .n{color:var(--muted)}
+.mrow .t .x{display:block;color:var(--ink);font-size:.82rem;margin-top:2px}
+.mrow .t .x:before{content:"下一步 ";color:var(--faint)}
+.mrow a.jump{font-size:.78rem;margin-left:6px}
+@media (max-width:560px){.mrow{grid-template-columns:1fr auto}.mrow .t{grid-column:1/-1}}
+.pill.done{background:var(--ok);color:var(--surface)}
+.pill.almost{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.pill.doing{background:var(--info-soft);color:var(--info)}
+.pill.you{background:var(--warn-soft);color:var(--warn)}
+.pill.na,.pill.hold{background:var(--idle-soft);color:var(--faint)}
+.book .spec{font-size:.8rem;color:var(--muted)}
+.book .order{font-size:.84rem;background:var(--sunk);border-radius:6px;padding:8px 10px}
+nav.stabs a{display:flex;flex-direction:column;gap:0;line-height:1.25;padding:10px 14px 9px}
+nav.stabs a small{font-family:var(--mono);font-size:.72rem;color:var(--faint);font-weight:400}
+nav.stabs a[aria-current="page"] small{color:var(--accent)}
+.shead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:start}
+.dates{display:flex;flex-wrap:wrap;gap:10px}
+.date{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:130px}
+.date .v{font-family:var(--mono);font-size:1.15rem;font-weight:500;display:block}
+.date .l{font-size:.74rem;color:var(--faint)}
+.date .s{font-size:.76rem;color:var(--muted)}
+.date.hot .v{color:var(--bad)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem;color:var(--muted)}
+.req{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.req-h{padding:10px 18px;background:var(--sunk);font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.rrow{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,2.4fr) 92px minmax(0,2fr);gap:6px 16px;padding:12px 18px;border-top:1px solid var(--line);font-size:.86rem;align-items:start}
+.rrow .nm b{font-weight:600;display:block}
+.rrow .spec{color:var(--ink)}
+.rrow .src{display:block;font-size:.74rem;color:var(--faint);margin-top:3px}
+.rrow .src a{color:var(--faint)}
+.tagp{display:inline-block;font-size:.7rem;font-weight:600;padding:0 6px;border-radius:4px;background:var(--warn-soft);color:var(--warn);margin-left:4px;vertical-align:1px}
+.tagp.diff{background:var(--bad-soft);color:var(--bad)}
+.rrow .pr{color:var(--muted)}
+.rrow .pr .x{display:block;color:var(--ink);margin-top:3px}
+.rrow .pr .x:before{content:"下一步 ";color:var(--faint)}
+.rrow a.jump{font-size:.78rem}
+@media (max-width:760px){.rrow{grid-template-columns:1fr auto}.rrow .spec,.rrow .pr{grid-column:1/-1}.shead{grid-template-columns:1fr}}
+.ov{width:100%}
+.ov td,.ov th{text-align:left;white-space:normal}
+.ov td.n{font-family:var(--mono)}
+footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;font-size:.88rem;color:var(--muted)}
+footer section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+footer h3{color:var(--ink);margin-bottom:6px}
+footer ol,footer ul{margin:0;padding-left:18px}
+@media (max-width:480px){.cards,.dlist{grid-template-columns:1fr}.tray ol{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.stop,.card{transition:border-color .15s}}
+[hidden]{display:none!important}
+/* overview school cards */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.sc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sc.sub{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.sc-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.sc-top a{color:var(--ink);text-decoration:none}.sc-top a:hover{color:var(--accent)}
+.sc-top h3{font-size:1.02rem;line-height:1.3}
+.sc-top .meta{font-size:.78rem;color:var(--muted);font-family:var(--mono)}
+.badge{font-size:.76rem;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;background:var(--sunk);color:var(--muted)}
+.badge.sub{background:var(--ok);color:var(--surface)}
+.badge.hot{background:var(--bad-soft);color:var(--bad)}
+.sprog{text-align:left;display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
+.sprog .pbar{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden;display:flex}
+.sprog .pbar i{display:block;height:100%;background:var(--ok)}
+.sprog .pbar i.al{background:var(--ok);opacity:.45}
+.sc h4{margin:0 0 4px;font-size:.72rem;letter-spacing:.06em;color:var(--faint);font-weight:600}
+.left-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:.86rem}
+.left-list li{display:flex;justify-content:space-between;gap:8px}
+.left-list .pill{font-size:.68rem;padding:0 7px}
+.alldone{font-size:.86rem;color:var(--ok);font-weight:600}
+.waits{display:flex;flex-wrap:wrap;gap:6px}
+.wt{font-size:.8rem;padding:3px 9px;border-radius:6px;background:var(--sunk);line-height:1.4}
+.wt b{font-weight:600;margin-right:4px}
+.wt.you{background:var(--warn-soft)}.wt.you b{color:var(--warn)}
+.wt.rec{background:var(--info-soft)}.wt.rec b{color:var(--info)}
+.wt.school b,.wt.session b{color:var(--muted)}
+.sc-foot{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.84rem;margin-top:auto;padding-top:4px;border-top:1px solid var(--line);padding-top:10px}
+.linkbtn{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* portfolio pages */
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.thumbs button{flex:0 0 auto;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--sunk);cursor:pointer;scroll-snap-align:start;position:relative}
+.thumbs button:hover,.thumbs button:focus-visible{border-color:var(--accent);outline:none}
+.thumbs img{display:block;height:110px;width:156px;object-fit:contain;border-radius:3px}
+.thumbs span{position:absolute;left:4px;bottom:4px;font:500 .68rem var(--mono);background:rgba(0,0,0,.6);color:#fff;padding:0 5px;border-radius:3px}
+.pfsec{display:flex;flex-direction:column;gap:12px}
+.pfrow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pfrow .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.lb{position:fixed;inset:0;background:rgba(10,12,16,.97);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}
+.lb img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;background:#fff;border-radius:4px}
+.lb .cap{color:#E6EAF0;font-size:.88rem;text-align:center}
+.lb .ctl{display:flex;gap:10px}
+.lb button{font:inherit;font-weight:600;background:#2A313B;color:#fff;border:1px solid #4A5361;border-radius:8px;padding:8px 16px;cursor:pointer;min-width:44px;min-height:44px}
+.lb button:hover,.lb button:focus-visible{border-color:#8DB4DE;outline:none}
+.lb .x{position:absolute;top:12px;right:12px}
+
+.full{display:inline-block;margin-top:2px;font-weight:600;font-size:.86rem}
+.reader{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.reader .back{font-size:.88rem}
+.reader .meta{font-size:.84rem;color:var(--muted)}
+.prose{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px 28px;font-size:1.02rem;line-height:1.75;color:var(--ink)}
+.prose p{margin:0 0 1em}.prose h3{font-size:1.05rem;margin:1.4em 0 .5em}.prose h3:first-child{margin-top:0}
+.prose ul,.prose ol{margin:0 0 1em;padding-left:22px}.prose table{border-collapse:collapse;margin:0 0 1em;font-size:.88rem;display:block;overflow-x:auto}
+.prose td,.prose th{white-space:normal;text-align:left;vertical-align:top}
+@media (max-width:600px){.prose{padding:16px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">2027 申请 · 文书、作品集和其他材料</div>
+      <h1>申研文书工作台</h1>
+      <p id="asof">读取数据中…</p>
+    </div>
+    <p class="muted" id="rule" style="font-size:.82rem;max-width:44ch"></p>
+  </header>
+
+  <nav class="tabs stabs" id="stabs" aria-label="学校"></nav>
+
+  <div class="view" id="v-overview"></div>
+  <div class="view" id="v-school" hidden></div>
+  <div class="view" id="v-read" hidden></div>
+  <div class="view" id="v-compare" hidden>
+    <div class="view" id="v-matrix"></div>
+    <div class="view" id="v-overlap"></div>
+    <div class="view" id="v-detect"></div>
+  </div>
+
+  <footer>
+    <section>
+      <h3>怎样保持更新</h3>
+      <ol>
+        <li>本地四个 session 照旧：改稿、扫描后在状态文件和各自的记录里写一行。</li>
+        <li>工作台的数据只读这个文件夹，不改任何文书文件。每晚 11 点汇总时，或你说一声“刷新工作台”，我重新读一遍，更新这个页面，链接不变。</li>
+        <li>AI 率以各校检测记录（docs/evaluations）和文书文件抬头写的结果为准。</li>
+      </ol>
+      <h3 style="margin-top:12px">在卡片上提修改意见</h3>
+      <ol>
+        <li>点卡片底部的“给这篇提修改意见”，写下要改什么，发送。</li>
+        <li>意见会以评论的形式挂在这张卡片上，同时发给 Claude。Claude 转给负责这所学校的本地 session（Primary、Secondary 或 Tertiary）去改，照旧用【】标出改动、等你点头，改完按规矩重扫。</li>
+        <li>改完后 Claude 在评论里回复结果，并更新这张卡片的版本、字数和检测结果。</li>
+      </ol>
+    </section>
+    <section>
+      <h3>以后可以加进来的</h3>
+      <p style="margin:0 0 6px">页面按“学校 → 材料”组织，文书只是其中一类。之后可以加同样格式的卡片：</p>
+      <ul id="later"></ul>
+    </section>
+  </footer>
+</div>
+
+
+<div id="gate" style="position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px">
+ <form id="gf" style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 24px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px">
+  <h1 style="font-size:1.3rem">申研文书工作台</h1>
+  <label for="gpw" class="muted" style="font-size:.88rem">输入密码</label>
+  <input id="gpw" type="password" autocomplete="current-password" required style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
+  <label style="font-size:.86rem;display:flex;gap:8px;align-items:center"><input type="checkbox" id="grem" checked> 在这台设备上记住</label>
+  <button type="submit" style="font:inherit;font-weight:600;padding:10px;border:0;border-radius:8px;background:var(--accent);color:var(--surface);cursor:pointer">进入</button>
+  <p id="gmsg" role="status" style="margin:0;font-size:.86rem;color:var(--bad);min-height:1.2em"></p>
+ </form>
+</div>
+<script>
+const SITE=(()=>{const SALT=Uint8Array.from(atob("ObuiDDnqLahockqjneA0eg=="),c=>c.charCodeAt(0)),ITER=600000;
+ let KEY=null,BUNDLE=null,done;const ready=new Promise(r=>done=r);const cache={};
+ const dec=async buf=>{const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},KEY,u.slice(12))};
+ async function derive(pw){const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:SALT,iterations:ITER,hash:"SHA-256"},m,256);return new Uint8Array(bits)}
+ async function open(raw){KEY=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);const r=await fetch("d.bin",{cache:"no-cache"});BUNDLE=JSON.parse(new TextDecoder().decode(await dec(await r.arrayBuffer())));document.getElementById("gate").remove();done(BUNDLE.data)}
+ const SK="wb-key-"+"39bba20c";
+ (async()=>{let saved=null;try{saved=localStorage.getItem(SK)}catch(_){}
+  if(saved){try{await open(Uint8Array.from(atob(saved),c=>c.charCodeAt(0)));return}catch(_){try{localStorage.removeItem(SK)}catch(_){}}}
+  document.getElementById("gpw").focus()})();
+ document.getElementById("gf").addEventListener("submit",async ev=>{ev.preventDefault();const msg=document.getElementById("gmsg");msg.style.color="var(--muted)";msg.textContent="解锁中…";
+  try{const raw=await derive(document.getElementById("gpw").value);await open(raw);if(document.getElementById("grem")?.checked!==false){try{localStorage.setItem(SK,btoa(String.fromCharCode(...raw)))}catch(_){}}}
+  catch(e){msg.style.color="var(--bad)";msg.textContent="密码不对，再试一次。"}});
+ return{ready,thumb:u=>(BUNDLE&&BUNDLE.thumbs[u])||"",full:u=>cache[u]||(cache[u]=fetch("p/"+BUNDLE.names[u]+".bin").then(r=>r.arrayBuffer()).then(dec).then(b=>URL.createObjectURL(new Blob([b],{type:"image/jpeg"}))))};
+})();
+</script>
+<script>
+const STATUS={final:"定稿",passed:"已过检测",review:"待你看",decide:"待你定",fail:"检测未过",draft:"草稿",record:"待录制",todo:"未开始"};
+const MST={done:"完成",almost:"基本完成",doing:"进行中",you:"等你",todo:"未开始",na:"不需要",hold:"搁置",review:"等你看"};
+const E2M={final:"done",passed:"almost",review:"you",decide:"you",record:"you",fail:"doing",draft:"doing",todo:"todo"};
+const B2M=s=>s==="review"?"you":s;
+const SHORT={"brown-ps":"PS","brown-bg":"01","brown-cg":"02","brown-plans":"03","brown-q4":"04","brown-v1":"V1","brown-v2":"V2","berk-sop":"SoP","berk-ps":"PS","rca-ps":"PS","rca-video":"视频","cmu-sa":"短答","penn-ps":"PS","edi":"EDI","mdes":"MDes","moti":"MOTI","ntu-bis":"BIS"};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const md=d=>{const[y,m,dd]=d.split("-");return `${+m}-${+dd}`};
+function daysLeft(d){const t=new Date(d+"T23:59:00");const n=new Date();return Math.ceil((t-n)/864e5)}
+function maxWords(lim){if(!/词/.test(lim||""))return null;const ns=(lim.match(/[\d,]+/g)||[]).map(x=>+x.replace(/,/g,"")).filter(x=>x>=100);return ns.length?Math.max(...ns):null}
+
+let DATA;
+SITE.ready.then(d=>{DATA=d;render()}).catch(e=>{document.getElementById("asof").textContent="数据文件没有读到（"+e.message+"）。刷新一下页面试试。"});
+
+function allEssays(){return DATA.schools.flatMap(s=>s.essays.map(e=>({...e,school:s})))}
+function schoolOf(id){return DATA.schools.find(s=>s.id===id)}
+function allBooks(){return (DATA.books||[]).map(b=>({...b,schoolObj:schoolOf(b.school)}))}
+function itemById(id){const e=allEssays().find(x=>x.id===id);if(e)return{school:e.school.name,title:e.title,version:e.version,kind:"文书"};const b=allBooks().find(x=>x.id===id);if(b)return{school:b.schoolObj.name,title:b.title,version:"Figma 第 "+b.row+" 行",kind:"作品集"};return null}
+
+function render(){
+  const D=DATA;
+  document.getElementById("asof").textContent=`数据截至 ${D.asOf}。各校要求 ${D.reqCheckedNote||""}`;
+  document.getElementById("rule").textContent="文书检测通过的标准："+D.passRule;
+  document.getElementById("later").innerHTML=(D.later||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  document.getElementById("stabs").innerHTML=`<a href="#overview" data-v="overview">总览<small>${D.schools.length} 所</small></a>`+D.schools.map(s=>`<a href="#${s.id}" data-v="${s.id}">${esc(s.tab||s.name)}<small>${s.submitted?"已提交 ✓":"截止 "+md(s.deadline)}</small></a>`).join("")+`<a href="#compare" data-v="compare">跨校对照<small>经历 · 重复 · 检测</small></a>`;
+  renderOverview();renderMatrix();renderOverlap();renderDetect();route();
+}
+function reqsOf(s){
+  return (DATA.reqs[s.id]||[]).map(r=>{
+    let st=r.status;
+    if(r.essays){const es=r.essays.map(id=>allEssays().find(e=>e.id===id)).filter(Boolean);const ms=es.map(e=>E2M[e.status]);
+      st=ms.includes("you")?"you":ms.every(m=>m==="done")?"done":ms.every(m=>["done","almost"].includes(m))?"almost":ms.includes("todo")&&ms.length===1?"todo":"doing";}
+    if(r.book){const b=allBooks().find(x=>x.id===r.book);if(b)st=B2M(b.status);}
+    return {...r,st};
+  });
+}
+function progressOf(rows){const live=rows.filter(r=>r.need!=="no"&&!["na","hold"].includes(r.st));const ok=live.filter(r=>["done","almost"].includes(r.st)).length;return{ok,total:live.length}}
+const WHO={you:"等你",rec:"等推荐人",session:"等 session",school:"等学校"};
+function bookPages(b){return (b.imgs||[])}
+function thumbs(b){const im=bookPages(b);if(!im.length)return"";return `<div class="thumbs" role="list">${im.map((u,i)=>`<button type="button" role="listitem" data-lb="${b.id}" data-i="${i}" aria-label="看第 ${i+1} 页"><img src="${esc(SITE.thumb(u))}" loading="lazy" width="156" height="110" alt="${esc(b.title)} 第 ${i+1} 页"><span>${i+1}</span></button>`).join("")}</div>`}
+function renderOverview(){
+  const cards=DATA.schools.map(s=>{const rs=reqsOf(s),live=rs.filter(r=>r.need!=="no"&&!["na","hold"].includes(r.st)),done=live.filter(r=>r.st==="done").length,al=live.filter(r=>r.st==="almost").length,tot=live.length,tn=daysLeft(s.target);
+    const left=live.filter(r=>r.st!=="done");
+    const ws=(DATA.waits||{})[s.id]||[];
+    const bks=allBooks().filter(b=>b.school===s.id&&bookPages(b).length);
+    const badge=s.submitted?`<span class="badge sub">已提交 ${md(s.submitted)}</span>`:`<span class="badge ${tn<=14?"hot":""}">离提交目标 ${tn} 天</span>`;
+    return `<article class="sc ${s.submitted?"sub":""}">
+      <div class="sc-top"><div><a href="#${s.id}"><h3>${esc(s.name)}</h3></a><span class="meta">${s.submitted?"截止 "+s.deadline:"目标 "+s.target+" · 截止 "+s.deadline}</span></div>${badge}</div>
+      <div class="sprog"><span>材料完成 <b class="mono">${done}/${tot}</b>${al?`，另有 ${al} 项基本完成`:""}</span><div class="pbar"><i style="width:${tot?done/tot*100:0}%"></i><i class="al" style="width:${tot?al/tot*100:0}%"></i></div></div>
+      <div><h4>还剩什么</h4>${left.length?`<ul class="left-list">${left.map(r=>`<li><span>${esc(r.item)}</span><span class="pill ${r.st}">${MST[r.st]||r.st}</span></li>`).join("")}</ul>`:`<div class="alldone">全部完成 ✓</div>`}</div>
+      ${ws.length?`<div><h4>在等谁</h4><div class="waits">${ws.map(w=>`<span class="wt ${w.who}"><b>${WHO[w.who]||w.who}</b>${esc(w.what)}</span>`).join("")}</div></div>`:""}
+      <div class="sc-foot"><a href="#${s.id}">打开这所学校 →</a>${bks.map(b=>`<button type="button" class="linkbtn" data-lb="${b.id}" data-i="0">看作品集${bks.length>1?"（"+esc(b.title.replace(/作品集.*/,"").replace(/^.*?(MDes|EDI).*$/,"$1"))+"）":""}（${bookPages(b).length} 页）</button>`).join("")}</div>
+    </article>`}).join("");
+  const tray=[];DATA.schools.forEach(s=>reqsOf(s).filter(r=>r.st==="you").forEach(r=>tray.push(`<li><span class="pill you">等你</span><span><b>${esc(s.tab||s.name)} · ${esc(r.item)}</b><br><span class="muted">${esc(r.next||r.progress||"")}</span></span></li>`)));
+  const pfs=allBooks().filter(b=>bookPages(b).length);
+  const sub=DATA.schools.filter(s=>s.submitted).length;
+  document.getElementById("v-overview").innerHTML=`
+   <div><h2>七所学校一览</h2><p class="legend">已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
+   <div class="sgrid">${cards}</div>
+   <section class="tray"><h2>等你处理（${tray.length}）</h2><ol>${tray.join("")}</ol></section>
+   <section class="pfsec"><div><h2>作品集现状</h2><p class="legend">${DATA.pfCaptured} 从 Figma 截的每一页，点任意一页放大翻看，不用登录 Figma。作品集改了之后我会重新截图。</p></div>
+   ${pfs.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页 · <span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></span></div>${thumbs(b)}</div>`).join("")}</section>`;
+}
+function renderSchool(id){
+  const s=schoolOf(id),rs=reqsOf(s),p=progressOf(rs),n=daysLeft(s.deadline),tn=daysLeft(s.target);
+  const acct=new Date(new Date(s.target+"T12:00:00").getTime()-7*864e5).toISOString().slice(0,10);
+  const grp=(need,label)=>{const g=rs.filter(r=>r.need===need);if(!g.length)return"";return `<div class="req"><div class="req-h">${label}（${g.length}）</div>${g.map(r=>`<div class="rrow">
+     <span class="nm"><b>${esc(r.item)}</b>${r.portal?`<span class="tagp">注册后确认</span>`:""}${r.diff?`<span class="tagp diff">和之前记录不同</span>`:""}</span>
+     <span class="spec">${esc(r.spec)}<span class="src">来源：${(r.src||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,"").slice(0,48))}</a>`).join(" · ")||"—"} · 核实 ${esc(r.checked||"")}</span></span>
+     <span><span class="pill ${r.st}">${MST[r.st]||r.st}</span></span>
+     <span class="pr">${esc(r.progress||"")}${r.essays?` <a class="jump" href="#${s.id}" data-jump="e-${r.essays[0]}">看文书</a>`:""}${r.book?` <a class="jump" href="#${s.id}" data-jump="b-${r.book}">看作品集</a>`:""}${r.next?`<span class="x">${esc(r.next)}</span>`:""}</span>
+   </div>`).join("")}</div>`};
+  const books=allBooks().filter(b=>b.school===id);
+  const v=document.getElementById("v-school");
+  v.innerHTML=`<div class="shead"><div><div class="eyebrow">${esc(s.program)}</div><h2 style="font-size:1.5rem">${esc(s.name)} ${s.submitted?`<span class="badge sub" style="vertical-align:4px">已提交 ${md(s.submitted)}</span>`:""}</h2>
+      <p class="school-sum" style="margin-top:6px">${esc(s.summary)}</p>
+      <div class="facts" style="margin-top:8px"><span>负责：${esc(s.owner)}</span>${s.portal?`<span>申请系统：${esc(s.portal)}</span>`:""}<span>材料就绪 ${p.ok}/${p.total}</span></div></div>
+    <div class="dates"><div class="date ${n<=7?"hot":""}"><span class="l">官方截止</span><span class="v">${s.deadline}</span><span class="s">${esc(s.deadlineNote||"")}${s.deadlineNote?" · ":""}还有 ${n} 天</span></div>
+      <div class="date ${tn<=7?"hot":""}"><span class="l">你的提交目标</span><span class="v">${s.target}</span><span class="s">还有 ${tn} 天</span></div>
+      <div class="date"><span class="l">建账号提醒</span><span class="v">${acct}</span><span class="s">提交前一周</span></div></div></div>
+    ${(DATA.schoolNotes||{})[id]?`<div class="note">${esc(DATA.schoolNotes[id])}</div>`:""}
+    <div><h2>需要交的材料</h2><p class="legend">官方要求逐项对照官网，标了来源和核实日期。</p></div>
+    ${grp("req","必交")}${grp("opt","选交")}${grp("no","不需要")}
+    <div><h2>文书</h2></div><div class="cards">${s.essays.map(card).join("")}</div>
+    ${books.length?`<div><h2>作品集</h2></div><div class="cards">${books.map(bookCard).join("")}</div>`:""}`;
+  v.querySelectorAll("[data-jump]").forEach(a=>a.onclick=ev=>{ev.preventDefault();document.getElementById(a.dataset.jump)?.scrollIntoView({behavior:"smooth",block:"center"})});
+  showAsks();
+}
+const FIGMA="https://www.figma.com/design/cSLecj5hGDRfUvZDjnOg7y/Portfolio-Work?node-id=1732-2";
+function fullLink(e){
+  if((DATA.full||{})[e.id])return `<a class="full" href="#read/${e.id}">看全文 →</a>`;
+  if(e.link)return `<a class="full" href="${esc(e.link)}" target="_blank" rel="noopener">看完整脚本和提示卡 ↗</a>`;
+  return "";
+}
+function inl(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*/g,"$1<i>$2</i>")}
+function mdHtml(src){
+  const out=[];let list=null,tbl=null,para=[];
+  const flushP=()=>{if(para.length){out.push(`<p>${inl(para.join(" "))}</p>`);para=[]}};
+  const flushL=()=>{if(list){out.push(`<${list.t}>${list.items.map(x=>`<li>${inl(x)}</li>`).join("")}</${list.t}>`);list=null}};
+  const flushT=()=>{if(tbl){out.push(`<table>${tbl.map((r,i)=>`<tr>${r.map(c=>i?`<td>${inl(c)}</td>`:`<th>${inl(c)}</th>`).join("")}</tr>`).join("")}</table>`);tbl=null}};
+  for(const raw of src.split("\n")){const l=raw.trim();
+    if(!l){flushP();flushL();flushT();continue}
+    if(/^\|/.test(l)){flushP();flushL();if(/^\|[\s\-:|]+\|$/.test(l))continue;(tbl=tbl||[]).push(l.replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));continue}
+    flushT();
+    let m;
+    if(m=l.match(/^#{1,6}\s+(.*)$/)){flushP();flushL();out.push(`<h3>${inl(m[1])}</h3>`);continue}
+    if(/^-{3,}$/.test(l)){flushP();flushL();continue}
+    if(m=l.match(/^([-*]|\d+[.)])\s+(.*)$/)){flushP();const t=/\d/.test(m[1])?"ol":"ul";if(!list||list.t!==t){flushL();list={t,items:[]}}list.items.push(m[2]);continue}
+    flushL();para.push(l);
+  }
+  flushP();flushL();flushT();return out.join("");
+}
+function renderRead(id){
+  const e=allEssays().find(x=>x.id===id),v=document.getElementById("v-read");
+  if(!e){v.innerHTML=`<p>找不到这篇。<a href="#overview">回总览</a></p>`;return}
+  const txt=(DATA.full||{})[id]||"";
+  v.innerHTML=`<div class="reader"><a class="back" href="#${e.school.id}">← 回 ${esc(e.school.tab||e.school.name)}</a>
+    <div><div class="eyebrow">${esc(e.school.name)}</div><h2 style="font-size:1.4rem">${esc(e.title)}</h2>
+    <p class="meta">${esc(e.version)} · ${e.words?e.words.toLocaleString()+" 词 · ":""}上限 ${esc(e.limit)} · <span class="pill ${e.status}">${STATUS[e.status]}</span></p>
+    <p class="meta">这是 ${esc(DATA.fullAsOf||"")} 从文书文件夹读到的版本。本地 session 改稿后，我刷新工作台时会同步。可以直接选中一段文字留评论。</p></div>
+    <article class="prose" id="e-${e.id}">${mdHtml(txt)}</article>${askBlock(e.id)}</div>`;
+  showAsks();
+}
+function bookCard(b){return `<article class="card book" id="b-${b.id}">
+    <div class="card-top"><div><h3>${esc(b.title)}</h3><span class="ver">Figma 第 ${esc(b.row)} 行 · ${esc(b.owner)}</span></div><span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></div>
+    <div class="spec">${esc(b.paper)} · ${esc(b.pages)}</div>
+    <div class="order">${esc(b.order)}</div>
+    <div class="field"><span class="eyebrow">现状</span><p>${esc(b.note)}</p></div>
+    <div class="next"><b>下一步：</b>${esc(b.next)}</div>
+    ${bookPages(b).length?`<div class="field"><span class="eyebrow">当前每一页（${esc(DATA.pfCaptured||"")} 截图，点开放大）</span>${thumbs(b)}</div>`:""}
+    <a class="full" href="${FIGMA}" target="_blank" rel="noopener">需要改的话：在 Figma 打开（第 ${esc(b.row)} 行）↗</a>
+    ${b.status==="hold"?"":askBlock(b.id)}
+  </article>`}
+
+function card(e){
+  const mx=maxWords(e.limit);const pct=mx&&e.words?Math.min(100,e.words/mx*100):null;
+  const det=e.det?`<div class="det"><span class="k">GPTZero</span><span>${esc(e.det.gptzero)}</span><span class="k">Grammarly</span><span>${esc(e.det.grammarly)}</span><span class="k">日期</span><span class="mono">${esc(e.det.date)} · <span class="${e.det.pass?"yes":"no"}">${e.det.pass?"通过":"未通过"}</span></span>${e.det.note?`<span class="k">备注</span><span>${esc(e.det.note)}</span>`:""}</div>`:`<div class="det none">还没扫过</div>`;
+  return `<article class="card" id="e-${e.id}">
+    <div class="card-top"><div><h3>${esc(e.title)}</h3><span class="ver">${esc(e.version)} · ${esc(e.updated)}</span></div><span class="pill ${e.status}">${STATUS[e.status]}</span></div>
+    <div class="wc"><span><span class="mono">${e.words?e.words.toLocaleString():"—"}</span> 词 · 上限 ${esc(e.limit)}</span>${pct!=null?`<div class="bar"><i class="${e.words>mx?"over":""}" style="width:${pct}%"></i></div>`:""}${e.parts?`<span class="parts">${e.parts.map(p=>`${esc(p[0])} ${p[1]}`).join(" · ")}</span>`:""}</div>
+    <div class="field"><span class="eyebrow">核心观点</span><p>${esc(e.argument)}${e.link?` <a href="${e.link}" target="_blank" rel="noopener">打开</a>`:""}</p></div>
+    ${e.says?`<div class="field"><span class="eyebrow">表达了你什么</span><p>${esc(e.says)}</p></div>`:""}
+    ${e.exp.length?`<div class="field"><span class="eyebrow">用到的经历</span><div class="tags">${e.exp.map(x=>`<span class="tag">${esc(DATA.experiences[x][0])}</span>`).join("")}${e.themes.map(t=>`<span class="tag theme">${esc(DATA.themes[t])}</span>`).join("")}</div></div>`:""}
+    ${e.status==="record"?"":det}
+    <div class="next"><b>下一步：</b>${esc(e.next)}</div>
+    ${fullLink(e)}
+    <div class="path">${esc(e.file)}</div>
+    ${askBlock(e.id)}
+  </article>`;
+}
+function askBlock(id){return `<div class="ask" data-ask="${id}" hidden>
+      <button type="button" class="ask-open">给这篇提修改意见</button>
+      <form class="ask-form" hidden>
+        <label class="eyebrow" for="ask-${id}">修改意见（发给 Claude，会转给负责这所学校的 session）</label>
+        <textarea id="ask-${id}" rows="4" placeholder="比如：第二段 Deere 那句太长，拆短一点；或者：这篇可以扫了"></textarea>
+        <div class="ask-row"><button type="submit" class="primary">发送给 Claude</button><button type="button" class="ask-cancel">取消</button></div>
+      </form>
+      <p class="ask-msg" role="status"></p>
+    </div>`;
+}
+function renderMatrix(){
+  const cols=DATA.schools.map(s=>({s,es:s.essays.filter(e=>e.exp.length||e.themes.length)})).filter(c=>c.es.length);
+  const flat=cols.flatMap(c=>c.es.map((e,i)=>({e,first:i===0})));
+  const head=`<thead><tr class="sch"><th class="rowh"></th>${cols.map(c=>`<th class="sep" colspan="${c.es.length}">${esc(c.s.name.replace(/（.*）/,"").replace("UC ","").replace(" / Imperial",""))}</th>`).join("")}<th class="sep">次数</th></tr><tr><th class="rowh"></th>${flat.map(f=>`<th class="${f.first?"sep":""}">${esc(SHORT[f.e.id]||f.e.id)}</th>`).join("")}<th class="sep"></th></tr></thead>`;
+  const row=(key,label,sub,field,cls)=>{const n=flat.filter(f=>f.e[field].includes(key)).length;return `<tr class="${n>=7?"hot":""}"><td class="rowh"><b>${esc(label)}</b>${sub?` <span class="muted">${esc(sub)}</span>`:""}</td>${flat.map(f=>`<td class="${f.first?"sep":""}">${f.e[field].includes(key)?`<span class="mk ${cls}" title="${esc(f.e.title)}"></span>`:""}</td>`).join("")}<td class="sep"><span class="cnt">${n}</span></td></tr>`};
+  const expRows=Object.entries(DATA.experiences).map(([k,v])=>[k,v,flat.filter(f=>f.e.exp.includes(k)).length]).sort((a,b)=>b[2]-a[2]).map(([k,v])=>row(k,v[0],v[1],"exp",""));
+  const thRows=Object.entries(DATA.themes).map(([k,v])=>row(k,v,"","themes","t"));
+  document.getElementById("v-matrix").innerHTML=`
+   <div><h2>经历用在哪几篇</h2><p class="legend">每一列是一篇文书（PS 个人陈述，01–04 Brown 短答，CMU 一列是提纲）。按出现次数排序，7 次以上的标红。</p></div>
+   <div class="scroll"><table>${head}<tbody>${expRows.join("")}</tbody></table></div>
+   <div><h2>核心观点分布</h2><p class="legend">同一个观点在不同学校怎么讲，可以对照“按学校”里每张卡片的核心观点。</p></div>
+   <div class="scroll"><table>${head}<tbody>${thRows.join("")}</tbody></table></div>`;
+}
+function renderOverlap(){
+  const byId=Object.fromEntries(allEssays().map(e=>[e.id,e]));
+  const items=DATA.duplicates.map(c=>{const ids=[...new Set(c.map(x=>x.essay))];return `<div class="dup">
+    <div class="where">${ids.map(id=>`<span>${esc(byId[id].school.name.replace(/（.*）/,""))} <em>${esc(byId[id].title)}</em></span>`).join(" · ")}</div>
+    ${c.map(x=>`<blockquote>${esc(x.text)}</blockquote>`).join("")}</div>`});
+  document.getElementById("v-overlap").innerHTML=`
+   <div><h2>跨校重复的句子（${DATA.duplicates.length} 组）</h2><p class="legend">按句子比对各校现稿，同一句或几乎同一句出现在两所以上学校时列在这里。大部分是你自己过了检测的 MADE 原句被搬去别校，这是有意的；要留意的是同一所学校或会被放在一起读的材料。</p></div>
+   <div class="note"><b>已经定下的规矩</b><ul>${DATA.dupRules.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>
+   <div class="dlist">${items.join("")}</div>`;
+}
+function renderDetect(){
+  const rows=allEssays().filter(e=>e.status!=="record").map(e=>`<tr><td class="l"><b>${esc(e.school.name.replace(/（.*）/,""))}</b><br><span class="muted">${esc(e.title)}</span></td><td class="mono">${esc(e.version)}</td><td class="mono">${e.det?esc(e.det.date):"<span class='na'>—</span>"}</td><td class="l">${e.det?esc(e.det.gptzero):"<span class='na'>没扫</span>"}</td><td class="l">${e.det?esc(e.det.grammarly):"<span class='na'>—</span>"}</td><td>${e.det?(e.det.pass?"<span class='yes'>通过</span>":"<span class='no'>未通过</span>"):"<span class='na'>—</span>"}</td><td class="l">${esc(e.det?.note||"")}</td></tr>`);
+  const all=allEssays().filter(e=>e.det);const ok=all.filter(e=>e.det.pass).length;
+  document.getElementById("v-detect").innerHTML=`
+   <div><h2>AI 检测记录</h2><p class="legend">已扫 ${all.length} 篇，通过 ${ok} 篇。标准：${esc(DATA.passRule)}。改了字的稿子要重扫，结果以最后一次为准。</p></div>
+   <div class="scroll"><table><thead><tr><th class="l">文书</th><th>版本</th><th>日期</th><th class="l">GPTZero</th><th class="l">Grammarly</th><th>结果</th><th class="l">备注</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+function route(){
+  const ids=DATA.schools.map(s=>s.id);const v=decodeURIComponent((location.hash||"#overview").slice(1));
+  const rv=document.getElementById("v-read");
+  if(v.startsWith("read/")){const id=v.slice(5),e=allEssays().find(x=>x.id===id);
+    ["v-overview","v-compare","v-school"].forEach(x=>document.getElementById(x).hidden=true);rv.hidden=false;renderRead(id);
+    const sid=e?e.school.id:"";document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===sid)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});window.scrollTo(0,0);return}
+  rv.hidden=true;
+  const ok=v==="compare"||ids.includes(v)?v:"overview";
+  document.getElementById("v-overview").hidden=ok!=="overview";document.getElementById("v-compare").hidden=ok!=="compare";
+  const sv=document.getElementById("v-school");sv.hidden=!ids.includes(ok);if(ids.includes(ok))renderSchool(ok);
+  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===ok)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  {const cur=document.querySelector("nav.stabs a[aria-current]"),nav=document.getElementById("stabs");if(cur&&nav)nav.scrollLeft=Math.max(0,cur.offsetLeft-nav.offsetLeft-16);}
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",()=>{if(DATA){closeLB();route()}});
+// Portfolio lightbox
+let LB=null;
+function openLB(id,i){const b=allBooks().find(x=>x.id===id);if(!b)return;const im=bookPages(b);if(!im.length)return;
+  if(!LB){LB=document.createElement("div");LB.className="lb";LB.setAttribute("role","dialog");LB.setAttribute("aria-modal","true");
+    LB.innerHTML=`<button type="button" class="x" aria-label="关闭">✕</button><img alt=""><div class="cap"></div><div class="ctl"><button type="button" class="pv" aria-label="上一页">‹ 上一页</button><button type="button" class="nx" aria-label="下一页">下一页 ›</button></div>`;
+    document.body.appendChild(LB);
+    LB.addEventListener("click",ev=>{if(ev.target===LB||ev.target.closest(".x"))closeLB();else if(ev.target.closest(".pv"))stepLB(-1);else if(ev.target.closest(".nx"))stepLB(1)});
+    let sx=null;LB.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});LB.addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)stepLB(dx<0?1:-1);sx=null});
+  }
+  LB.dataset.id=id;LB.dataset.i=i;LB.hidden=false;showLB();LB.querySelector(".nx").focus();document.body.style.overflow="hidden";}
+function showLB(){const b=allBooks().find(x=>x.id===LB.dataset.id),im=bookPages(b),i=+LB.dataset.i;const img=LB.querySelector("img");img.removeAttribute("src");SITE.full(im[i]).then(s=>{if(+LB.dataset.i===i&&LB.dataset.id===b.id)img.src=s});img.alt=`${b.title} 第 ${i+1} 页`;
+  LB.querySelector(".cap").textContent=`${b.title} · 第 ${i+1} / ${im.length} 页 · ${DATA.pfCaptured||""} 截图`;
+  LB.querySelector(".pv").disabled=i===0;LB.querySelector(".nx").disabled=i===im.length-1;
+  [i-1,i+1].forEach(j=>{if(im[j])SITE.full(im[j])});}
+function stepLB(d){const b=allBooks().find(x=>x.id===LB.dataset.id),n=bookPages(b).length,i=Math.min(n-1,Math.max(0,+LB.dataset.i+d));LB.dataset.i=i;showLB()}
+function closeLB(){if(LB){LB.hidden=true;document.body.style.overflow=""}}
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-lb]");if(t){ev.preventDefault();openLB(t.dataset.lb,+t.dataset.i||0)}});
+document.addEventListener("keydown",ev=>{if(!LB||LB.hidden)return;if(ev.key==="Escape")closeLB();else if(ev.key==="ArrowRight")stepLB(1);else if(ev.key==="ArrowLeft")stepLB(-1)});
+
+
+// Per-card comments that reach Claude
+let COM=null, COM_MODE="none";
+function showAsks(){if(!COM)return;document.querySelectorAll("[data-ask]").forEach(a=>{a.hidden=false;if(COM_MODE==="composer")a.querySelector(".ask-open").textContent="留评论（记得选 Send to Claude）"})}
+(async()=>{
+  try{COM=await window.claude?.use?.("comments")}catch(_){COM=null}
+  if(!COM)return;
+  let can="off";try{can=await COM.canSendToClaude()}catch(_){}
+  COM_MODE=can==="available"?"send":"composer";
+  showAsks();
+})();
+document.addEventListener("click",async ev=>{
+  const ask=ev.target.closest("[data-ask]");if(!ask||!COM)return;
+  const form=ask.querySelector(".ask-form"),msg=ask.querySelector(".ask-msg");
+  if(ev.target.classList.contains("ask-open")){
+    let can="off";try{can=await COM.canSendToClaude()}catch(_){}
+    COM_MODE=can==="available"?"send":"composer";
+    if(COM_MODE==="composer"){msg.className="ask-msg";msg.textContent="这个视图里不能直接发给 Claude。写完评论后，请在评论框里选“Send to Claude”再发送，否则只是普通评论，Claude 收不到。";try{await COM.openComposer({element:(ask.closest(".card")||ask.parentElement.querySelector(".prose"))})}catch(_){}return}
+    form.hidden=false;ev.target.hidden=true;form.querySelector("textarea").focus();return;
+  }
+  if(ev.target.classList.contains("ask-cancel")){form.hidden=true;ask.querySelector(".ask-open").hidden=false;msg.textContent="";}
+});
+document.addEventListener("submit",async ev=>{
+  const form=ev.target.closest(".ask-form");if(!form)return;ev.preventDefault();
+  const ask=form.closest("[data-ask]"),ta=form.querySelector("textarea"),msg=ask.querySelector(".ask-msg"),btn=form.querySelector(".primary");
+  const text=ta.value.trim();if(!text){msg.className="ask-msg err";msg.textContent="先写下修改意见。";return}
+  const it=itemById(ask.dataset.ask);
+  const head=`【${it.kind} · ${it.school} · ${it.title} · ${it.version}】`;
+  btn.disabled=true;msg.className="ask-msg";msg.textContent="发送中…";
+  try{
+    const anchor=await COM.anchorFor((ask.closest(".card")||ask.parentElement.querySelector(".prose")));
+    await COM.sendToClaude({anchor,text:(head+"\n"+text).slice(0,3900)});
+    ta.value="";msg.className="ask-msg ok";msg.textContent="已发给 Claude。回复会出现在这张卡片的评论里，改完后卡片会更新。";
+  }catch(err){
+    const c=err&&err.code;msg.className="ask-msg err";
+    msg.textContent=c==="consent_required"?"还没允许这个页面替你发评论，意见没发出去。允许后再点一次发送。":c==="claude_unavailable"?"Claude 现在收不到，意见没发出去。可以先在项目里直接告诉我。":c==="rate_limited"?"发得太快了，稍等一下再发。":"没发出去（"+(c||"未知错误")+"）。内容还在，稍后再试。";
+  }finally{btn.disabled=false}
+});
+</script>
