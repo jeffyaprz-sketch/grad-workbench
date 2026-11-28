@@ -657,7 +657,7 @@ function tkItem(eid,it){
     body=`${tkCtx(it)}${it.flag?`<p class="meta2" style="font-size:.82rem">检测：${esc(it.flag)}</p>`:""}
       ${(it.say||[]).length?`<div><b style="font-size:.86rem">${it.level==="口述"?"现稿里的事实（帮你想起来，记错的直接纠正）":"要说的"}</b><ul class="say">${it.say.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>`:""}
       <p style="font-size:.84rem"><b>长度：</b>${esc(it.target||"")}</p>
-      <textarea class="en" data-f="text" rows="${it.level==="要你回"||it.level==="你来做"?2:it.level==="口述"?4:6}" lang="en" spellcheck="true" placeholder="${it.level==="口述"?"直接写下你会怎么讲，中英混着都行":it.level==="要你回"||it.level==="你来做"?"在这里回答":"在这里写你的英文句子。整句说，像跟朋友讲。"}"></textarea><div class="wc" data-wc>0 词</div>
+      <textarea class="en" data-f="text" rows="${it.level==="要你回"||it.level==="你来做"?2:it.level==="口述"?4:6}" lang="en" spellcheck="true" placeholder="${it.level==="口述"?"直接写下你会怎么讲，中英混着都行":it.level==="要你回"||it.level==="你来做"||it.level==="选丙才写"?"在这里回答，中英都行":"在这里写你的英文句子。整句说，像跟朋友讲。"}"></textarea><div class="wc" data-wc>0 词</div>
       <textarea data-f="note" rows="2" placeholder="给 Claude 的备注（可选，中文也行）"></textarea>`;
   }else{
     body=`<textarea data-f="text" rows="3" placeholder="想到别的要改的地方，写在这里（中英文都行）"></textarea>`;
