@@ -637,7 +637,7 @@ document.addEventListener("keydown",ev=>{if(!LB||LB.hidden)return;if(ev.key==="E
 // Claude's notes per item come back in db "replies/<essay>__<task>" ({text, at}).
 let DB=null, DB_STATE="loading", INPUTS={}, REPLIES={}, ME="";
 const SAVE_Q={};
-function tkCount(id){const T=(DATA.tasks||{})[id];if(!T)return 0;return T.items.filter(it=>it.level!=="可选"&&!it.done).length}
+function tkCount(id){const T=(DATA.tasks||{})[id];if(!T)return 0;return T.items.filter(it=>it.level!=="可选"&&!it.done&&!it.when).length}
 function wcount(s){return (s||"").split(/\s+/).filter(Boolean).length}
 function tkLevel(l){return `<span class="pill ${l==="必须"?"fail":l==="扫描后如仍被标再写"||l==="可选"?"draft":"you"}">${esc(l)}</span>`}
 function tkCtx(it){if(!it.current&&!it.before)return"";return `<div class="ctx">${it.before?`<div class="side"><span class="lab">前一句</span><br>${esc(it.before)}</div>`:""}${it.current?`<div><span class="lab">现在的句子（要换掉的）</span><div class="cur">${esc(it.current)}</div></div>`:""}${it.after?`<div class="side"><span class="lab">后一句（不动）</span><br>${esc(it.after)}</div>`:""}</div>`}
@@ -662,7 +662,8 @@ function tkItem(eid,it){
   }else{
     body=`<textarea data-f="text" rows="3" placeholder="想到别的要改的地方，写在这里（中英文都行）"></textarea>`;
   }
-  return `<div class="tk" data-k="${k}" data-eid="${eid}" data-tid="${esc(it.id)}" data-type="${it.type}">
+  const cond=it.when?` data-when="${esc(it.when.join("|"))}"`:it.unless?` data-unless="${esc(it.unless.join("|"))}"`:"";
+  return `<div class="tk" data-k="${k}" data-eid="${eid}" data-tid="${esc(it.id)}" data-type="${it.type}"${cond}${it.when?" hidden":""}>
     <div class="tk-t"><b>${esc(it.title)}</b>${tkLevel(it.done?"已完成":it.level)}<span class="tk-saved meta2"></span></div>
     ${body}<div class="reply" data-reply hidden></div></div>`;
 }
@@ -694,8 +695,15 @@ function tkFill(root){
     }
     const wc=el.querySelector("[data-wc]"),tx=el.querySelector('[data-f="text"]');if(wc&&tx)wc.textContent=wcount(tx.value)+" 词";
     const sv=el.querySelector(".tk-saved");if(sv&&!el.dataset.pending)sv.textContent=v.updatedAt?"已保存 "+new Date(v.updatedAt).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
-    const r=REPLIES[el.dataset.k],rb=el.querySelector("[data-reply]");
+    const r=REPLIES[el.dataset.k],rb=el.querySelector("[data-reply]");tkVis(root);
     if(rb){if(r&&r.text){rb.hidden=false;rb.innerHTML=`<b>Claude${r.at?" · "+esc(new Date(r.at).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})):""}：</b>${esc(r.text)}`}else rb.hidden=true}
+  });
+}
+function tkVis(root){
+  (root||document).querySelectorAll(".tasks").forEach(sec=>{
+    const val=t=>{const c=sec.querySelector(`.tk[data-tid="${t}"] [data-f="choice"]:checked`);return c?c.value:""};
+    sec.querySelectorAll(".tk[data-when],.tk[data-unless]").forEach(el=>{
+      const [t,v]=(el.dataset.when||el.dataset.unless).split("|");el.hidden=el.dataset.when?val(t)!==v:val(t)===v});
   });
 }
 function tkCollect(el){
@@ -722,7 +730,7 @@ const TK_T={};
 document.addEventListener("input",ev=>{
   const el=ev.target.closest(".tasks .tk");if(!el)return;el.dataset.touched="1";el.dataset.pending="1";
   if(ev.target.matches('[data-f="dir"]'))ev.target.closest(".dir").classList.toggle("on",ev.target.checked);
-  if(ev.target.matches('[data-f="choice"]'))el.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.querySelector("input").checked));
+  if(ev.target.matches('[data-f="choice"]')){el.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.querySelector("input").checked));tkVis()}
   const wc=el.querySelector("[data-wc]"),tx=el.querySelector('[data-f="text"]');if(wc&&tx)wc.textContent=wcount(tx.value)+" 词";
   const sv=el.querySelector(".tk-saved");if(sv)sv.textContent="还没保存…";
   clearTimeout(TK_T[el.dataset.k]);TK_T[el.dataset.k]=setTimeout(()=>tkSave(el),ev.target.tagName==="TEXTAREA"?1200:100);
