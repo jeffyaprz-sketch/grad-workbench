@@ -337,7 +337,7 @@ footer ol,footer ul{margin:0;padding-left:18px}
 .banner p{margin:6px 0}.banner .muted{font-size:.84rem}
 .bcopy{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(127,127,127,.1);border-radius:8px;padding:8px 10px;font-size:.92rem}
 .bcopy .en{flex:1;min-width:0}
-.doc h2,.doc h3,.doc h4{margin:1.2em 0 .4em}.doc ul{padding-left:1.2em}.doc li{margin:.25em 0}.doc blockquote{border-left:3px solid rgba(127,127,127,.4);margin:.5em 0;padding-left:10px}.doc code{font-size:.85em}
+.reader{min-width:0;width:100%}.doc code{overflow-wrap:anywhere;word-break:break-all}.doc{overflow-wrap:anywhere;min-width:0;max-width:100%}.doc table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:.86rem;margin:.6em 0}.doc td,.doc th{border:1px solid rgba(127,127,127,.35);padding:4px 8px;vertical-align:top;text-align:left}.doc h2,.doc h3,.doc h4{margin:1.2em 0 .4em}.doc ul{padding-left:1.2em}.doc li{margin:.25em 0}.doc blockquote{border-left:3px solid rgba(127,127,127,.4);margin:.5em 0;padding-left:10px}.doc code{font-size:.85em}
 </style>
 
 <div class="wrap">
@@ -509,7 +509,7 @@ function fullLink(e){
   if(e.link)return `<a class="full" href="${esc(e.link)}" target="_blank" rel="noopener">看完整脚本和提示卡 ↗</a>`;
   return "";
 }
-function inl(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*/g,"$1<i>$2</i>")}
+function inl(t){return esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*/g,"$1<i>$2</i>")}
 function mdHtml(src){
   const out=[];let list=null,tbl=null,para=[];
   const flushP=()=>{if(para.length){out.push(`<p>${inl(para.join(" "))}</p>`);para=[]}};
@@ -522,6 +522,7 @@ function mdHtml(src){
     let m;
     if(m=l.match(/^#{1,6}\s+(.*)$/)){flushP();flushL();out.push(`<h3>${inl(m[1])}</h3>`);continue}
     if(/^-{3,}$/.test(l)){flushP();flushL();continue}
+    if(m=l.match(/^>\s?(.*)$/)){flushP();flushL();out.push(`<blockquote class="meta2">${inl(m[1])}</blockquote>`);continue}
     if(m=l.match(/^([-*]|\d+[.)])\s+(.*)$/)){flushP();const t=/\d/.test(m[1])?"ol":"ul";if(!list||list.t!==t){flushL();list={t,items:[]}}list.items.push(m[2]);continue}
     flushL();para.push(l);
   }
@@ -722,19 +723,6 @@ function tkItem(eid,it){
     <div class="tk-t"><b>${esc(it.title)}</b>${tkLevel(it.done?"已完成":it.type==="ptr"?"在别处回答":it.level)}<span class="tk-saved meta2"></span></div>
     ${it.link?`<p class="meta2"><a class="jump" href="${it.link.href?esc(it.link.href):"#doc/"+esc(it.link.doc)}">${esc(it.link.label)} →</a></p>`:""}${body}<div class="reply" data-reply hidden></div></div>`;
 }
-function mdHtml(md){
-  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>");
-  const out=[];let list=null;
-  const flush=()=>{if(list){out.push(`<ul>${list.join("")}</ul>`);list=null}};
-  md.split(/\n/).forEach(l=>{
-    let m;
-    if(m=l.match(/^(#{1,4})\s+(.*)/)){flush();const n=Math.min(m[1].length+1,4);out.push(`<h${n}>${inl(m[2])}</h${n}>`)}
-    else if(m=l.match(/^\s*[-*]\s+(.*)/)){(list=list||[]).push(`<li>${inl(m[1])}</li>`)}
-    else if(m=l.match(/^>\s?(.*)/)){flush();out.push(`<blockquote class="meta2">${inl(m[1])}</blockquote>`)}
-    else if(l.trim()){flush();out.push(`<p>${inl(l)}</p>`)}
-    else flush();
-  });flush();return out.join("");
-}
 function renderDoc(id){
   const d=(DATA.docs||{})[id];const rv=document.getElementById("v-read");
   rv.innerHTML=d?`<div class="reader"><p class="meta2"><a href="#${esc(d.back||"overview")}">← 返回</a></p><div class="doc">${mdHtml(d.md)}</div></div>`:`<p>找不到这份文件。</p>`;
@@ -798,11 +786,21 @@ async function tkSave(el){
   }catch(e){if(sv)sv.textContent=e&&e.code==="permission_denied"?"没有保存权限":"没保存上，内容还在，稍后会再试";el.dataset.pending="1";setTimeout(()=>{SAVE_Q[k].busy=false;tkSave(el)},8000);return}
   q.busy=false;
 }
+function tkItemOf(el){const T=(DATA.tasks||{})[el.dataset.eid];return T?T.items.find(x=>x.id===el.dataset.tid):null}
+function tkBulk(targets){
+  targets.forEach(([eid,tid])=>{const T=(DATA.tasks||{})[eid];const it=T&&T.items.find(x=>x.id===tid);const rec=it&&it.options&&it.options.find(o=>o.rec);if(!rec)return;
+    const k=`${eid}__${tid}`;if((INPUTS[k]||{}).choice)return;
+    const tel=document.querySelector(`.tk[data-k="${k}"]`);
+    if(tel){tel.querySelectorAll('[data-f="choice"]').forEach(c=>{c.checked=c.value===rec.k;c.closest(".opt").classList.toggle("on",c.checked)});tel.dataset.touched="1";tel.dataset.pending="1";tkSave(tel)}
+    else if(DB&&DB_STATE==="ok"){const body={essay:eid,task:tid,type:"choice",choice:rec.k,note:"",updatedAt:new Date().toISOString(),viaBulk:true};if(ME)body.by=ME;DB.collection("inputs").doc(k).set(body).then(()=>{INPUTS[k]=body}).catch(()=>{})}
+  });tkVis();
+}
 const TK_T={};
 document.addEventListener("input",ev=>{
   const el=ev.target.closest(".tasks .tk");if(!el)return;el.dataset.touched="1";el.dataset.pending="1";
   if(ev.target.matches('[data-f="dir"]'))ev.target.closest(".dir").classList.toggle("on",ev.target.checked);
   if(ev.target.matches('[data-f="choice"]')){el.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.querySelector("input").checked));tkVis()}
+  if(ev.target.matches('[data-f="choice"]')){const it=tkItemOf(el);if(it&&it.bulk&&ev.target.value===it.bulk.on)tkBulk(it.bulk.targets)}
   const wc=el.querySelector("[data-wc]"),tx=el.querySelector('[data-f="text"]');if(wc&&tx)wc.textContent=wcount(tx.value)+" 词";
   const sv=el.querySelector(".tk-saved");if(sv)sv.textContent="还没保存…";
   clearTimeout(TK_T[el.dataset.k]);TK_T[el.dataset.k]=setTimeout(()=>tkSave(el),ev.target.tagName==="TEXTAREA"?1200:100);
