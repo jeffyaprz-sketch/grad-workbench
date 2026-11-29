@@ -337,6 +337,7 @@ footer ol,footer ul{margin:0;padding-left:18px}
 .banner p{margin:6px 0}.banner .muted{font-size:.84rem}
 .bcopy{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(127,127,127,.1);border-radius:8px;padding:8px 10px;font-size:.92rem}
 .bcopy .en{flex:1;min-width:0}
+.doc h2,.doc h3,.doc h4{margin:1.2em 0 .4em}.doc ul{padding-left:1.2em}.doc li{margin:.25em 0}.doc blockquote{border-left:3px solid rgba(127,127,127,.4);margin:.5em 0;padding-left:10px}.doc code{font-size:.85em}
 </style>
 
 <div class="wrap">
@@ -653,6 +654,7 @@ function route(){
   if(v.startsWith("read/")){const id=v.slice(5),e=allEssays().find(x=>x.id===id);
     ["v-overview","v-compare","v-school"].forEach(x=>document.getElementById(x).hidden=true);rv.hidden=false;renderRead(id);
     const sid=e?e.school.id:"";document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===sid)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});window.scrollTo(0,0);return}
+  if(v.startsWith("doc/")){["v-overview","v-compare","v-school"].forEach(x=>document.getElementById(x).hidden=true);rv.hidden=false;renderDoc(v.slice(4));window.scrollTo(0,0);return}
   rv.hidden=true;
   const ok=v==="compare"||ids.includes(v)?v:"overview";
   document.getElementById("v-overview").hidden=ok!=="overview";document.getElementById("v-compare").hidden=ok!=="compare";
@@ -716,7 +718,24 @@ function tkItem(eid,it){
   const cond=it.when?` data-when="${esc(it.when.join("|"))}"`:it.unless?` data-unless="${esc(it.unless.join("|"))}"`:"";
   return `<div class="tk" data-k="${k}" data-eid="${eid}" data-tid="${esc(it.id)}" data-type="${it.type}"${cond}${it.when?" hidden":""}>
     <div class="tk-t"><b>${esc(it.title)}</b>${tkLevel(it.done?"已完成":it.level)}<span class="tk-saved meta2"></span></div>
-    ${body}<div class="reply" data-reply hidden></div></div>`;
+    ${it.link?`<p class="meta2"><a class="jump" href="#doc/${esc(it.link.doc)}">${esc(it.link.label)} →</a></p>`:""}${body}<div class="reply" data-reply hidden></div></div>`;
+}
+function mdHtml(md){
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>");
+  const out=[];let list=null;
+  const flush=()=>{if(list){out.push(`<ul>${list.join("")}</ul>`);list=null}};
+  md.split(/\n/).forEach(l=>{
+    let m;
+    if(m=l.match(/^(#{1,4})\s+(.*)/)){flush();const n=Math.min(m[1].length+1,4);out.push(`<h${n}>${inl(m[2])}</h${n}>`)}
+    else if(m=l.match(/^\s*[-*]\s+(.*)/)){(list=list||[]).push(`<li>${inl(m[1])}</li>`)}
+    else if(m=l.match(/^>\s?(.*)/)){flush();out.push(`<blockquote class="meta2">${inl(m[1])}</blockquote>`)}
+    else if(l.trim()){flush();out.push(`<p>${inl(l)}</p>`)}
+    else flush();
+  });flush();return out.join("");
+}
+function renderDoc(id){
+  const d=(DATA.docs||{})[id];const rv=document.getElementById("v-read");
+  rv.innerHTML=d?`<div class="reader"><p class="meta2"><a href="#${esc(d.back||"overview")}">← 返回</a></p><div class="doc">${mdHtml(d.md)}</div></div>`:`<p>找不到这份文件。</p>`;
 }
 function tasksHtml(id){
   const T=(DATA.tasks||{})[id];if(!T)return"";
