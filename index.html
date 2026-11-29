@@ -469,10 +469,12 @@ function renderOverview(){
   document.getElementById("v-overview").innerHTML=`
    <div><h2>七所学校一览</h2><p class="legend">已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
    ${(DATA.banners||[]).map(b=>`<section class="banner"><b>${esc(b.title)}</b><p>${esc(b.text)}</p>${b.copy?`<div class="bcopy"><span class="en">${esc(b.copy)}</span><button type="button" class="linkbtn" data-copy="${esc(b.copy)}">复制</button></div>`:""}${b.foot?`<p class="muted">${esc(b.foot)}</p>`:""}</section>`).join("")}
+   ${tasksHtml("home")}
    <div class="sgrid">${cards}</div>
    <section class="tray"><h2>等你处理（${tray.length}）</h2><ol>${tray.join("")}</ol></section>
    <section class="pfsec"><div><h2>作品集现状</h2><p class="legend">${DATA.pfCaptured} 从 Figma 截的每一页，点任意一页放大翻看，不用登录 Figma。作品集改了之后我会重新截图。</p></div>
    ${pfs.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页 · <span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></span></div>${thumbs(b)}</div>`).join("")}</section>`;
+  tkFill(document.getElementById("v-overview"));
 }
 function renderSchool(id){
   const s=schoolOf(id),rs=reqsOf(s),p=progressOf(rs),n=daysLeft(s.deadline),tn=daysLeft(s.target);
@@ -719,7 +721,7 @@ function tkItem(eid,it){
 function tasksHtml(id){
   const T=(DATA.tasks||{})[id];if(!T)return"";
   return `<section class="tasks" id="tasks-${id}" aria-label="待办">
-    <div class="tk-head"><h3>${id.startsWith("school-")?"待办：这所学校要你定或做的":"待办：要你决定和手写的"}</h3><span class="tk-state" data-tkstate></span></div>
+    <div class="tk-head"><h3>${id==="home"?"待办：几所学校共用、要你定的":id.startsWith("school-")?"待办：这所学校要你定或做的":"待办：要你决定和手写的"}</h3><span class="tk-state" data-tkstate></span></div>
     <p style="margin:0;font-size:.9rem">${esc(T.intro)}</p>
     ${T.items.map(it=>tkItem(id,it)).join("")}
     <div class="tk-foot"><button type="button" data-tksend="${id}">填好了，告诉 Claude</button><span class="tk-msg" data-tkmsg></span></div>
