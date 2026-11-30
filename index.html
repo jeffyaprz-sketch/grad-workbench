@@ -693,7 +693,7 @@ let DB=null, DB_STATE="loading", INPUTS={}, REPLIES={}, ME="";
 const SAVE_Q={};
 function tkCount(id){const T=(DATA.tasks||{})[id];if(!T)return 0;return T.items.filter(it=>it.level!=="可选"&&it.type!=="ptr"&&!it.done&&!it.when).length}
 function wcount(s){return (s||"").split(/\s+/).filter(Boolean).length}
-function tkLevel(l){return `<span class="pill ${l==="必须"?"fail":l==="扫描后如仍被标再写"||l==="可选"?"draft":"you"}">${esc(l)}</span>`}
+function tkLevel(l){return `<span class="pill ${l==="必须"?"fail":l==="扫描后如仍被标再写"||l==="可选"||l==="等重写"?"draft":"you"}">${esc(l)}</span>`}
 function tkCtx(it){if(!it.current&&!it.before)return"";return `<div class="ctx">${it.before?`<div class="side"><span class="lab">前一句</span><br>${esc(it.before)}</div>`:""}${it.current?`<div><span class="lab">现在的句子（要换掉的）</span><div class="cur">${esc(it.current)}</div></div>`:""}${it.after?`<div class="side"><span class="lab">后一句（不动）</span><br>${esc(it.after)}</div>`:""}</div>`}
 function tkItem(eid,it){
   const k=`${eid}__${it.id}`;let body="";
