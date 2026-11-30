@@ -314,6 +314,10 @@ footer ol,footer ul{margin:0;padding-left:18px}
 .tk-msg.ok{color:var(--ok)}.tk-msg.err{color:var(--bad)}
 .todo-link{display:inline-block;font-size:.82rem;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:3px 10px;border-radius:999px;text-decoration:none}
 @media (max-width:520px){.tasks{padding:12px}}
+.decide{border-color:var(--accent,#2f6f4f)}
+details.paused{border-top:1px solid var(--line,#ddd);padding-top:12px}
+details.paused>summary{cursor:pointer;list-style:revert}
+details.paused[open]>summary{margin-bottom:10px}
 .reader.wide{max-width:1120px}
 .annot{padding:0;overflow:hidden}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 330px;border-top:1px solid var(--line)}
@@ -452,7 +456,7 @@ const WHO={you:"等你",rec:"等推荐人",session:"等 session",school:"等学�
 function bookPages(b){return (b.imgs||[])}
 function thumbs(b){const im=bookPages(b);if(!im.length)return"";return `<div class="thumbs" role="list">${im.map((u,i)=>`<button type="button" role="listitem" data-lb="${b.id}" data-i="${i}" aria-label="看第 ${i+1} 页"><img src="${esc(SITE.thumb(u))}" loading="lazy" width="156" height="110" alt="${esc(b.title)} 第 ${i+1} 页"><span>${i+1}</span></button>`).join("")}</div>`}
 function renderOverview(){
-  const cards=DATA.schools.map(s=>{const rs=reqsOf(s),live=rs.filter(r=>r.need!=="no"&&!["na","hold"].includes(r.st)),done=live.filter(r=>r.st==="done").length,al=live.filter(r=>r.st==="almost").length,tot=live.length,tn=daysLeft(s.target);
+  const mk=s=>{const rs=reqsOf(s),live=rs.filter(r=>r.need!=="no"&&!["na","hold"].includes(r.st)),done=live.filter(r=>r.st==="done").length,al=live.filter(r=>r.st==="almost").length,tot=live.length,tn=daysLeft(s.target);
     const left=live.filter(r=>r.st!=="done");
     const ws=(DATA.waits||{})[s.id]||[];
     const bks=allBooks().filter(b=>b.school===s.id&&bookPages(b).length);
@@ -463,20 +467,31 @@ function renderOverview(){
       <div><h4>还剩什么</h4>${left.length?`<ul class="left-list">${left.map(r=>`<li><span>${esc(r.item)}</span><span class="pill ${r.st}">${MST[r.st]||r.st}</span></li>`).join("")}</ul>`:`<div class="alldone">全部完成 ✓</div>`}</div>
       ${ws.length?`<div><h4>在等谁</h4><div class="waits">${ws.map(w=>`<span class="wt ${w.who}"><b>${WHO[w.who]||w.who}</b>${esc(w.what)}</span>`).join("")}</div></div>`:""}
       <div class="sc-foot"><a href="#${s.id}">打开这所学校 →</a>${bks.map(b=>`<button type="button" class="linkbtn" data-lb="${b.id}" data-i="0">看作品集${bks.length>1?"（"+esc(b.title.replace(/作品集.*/,"").replace(/^.*?(MDes|EDI).*$/,"$1"))+"）":""}（${bookPages(b).length} 页）</button>`).join("")}</div>
-    </article>`}).join("");
-  const tray=[];DATA.schools.forEach(s=>reqsOf(s).filter(r=>r.st==="you").forEach(r=>tray.push(`<li><span class="pill you">等你</span><span><b>${esc(s.tab||s.name)} · ${esc(r.item)}</b><br><span class="muted">${esc(r.next||r.progress||"")}</span></span></li>`)));
-  const pfs=allBooks().filter(b=>bookPages(b).length);
+    </article>`};
+  const act=DATA.schools.filter(s=>!s.submitted&&!isPaused(s.id)),rest=DATA.schools.filter(s=>s.submitted||isPaused(s.id));
+  const cards=act.map(mk).join("");
+  const tray=[];act.forEach(s=>reqsOf(s).filter(r=>r.st==="you").forEach(r=>tray.push(`<li><span class="pill you">等你</span><span><b>${esc(s.tab||s.name)} · ${esc(r.item)}</b><br><span class="muted">${esc(r.next||r.progress||"")}</span></span></li>`)));
+  const pfAll=allBooks().filter(b=>bookPages(b).length),pfs=pfAll.filter(b=>!isPaused(b.school)&&!b.schoolObj?.submitted),pfRest=pfAll.filter(b=>!pfs.includes(b));
   const sub=DATA.schools.filter(s=>s.submitted).length;
   document.getElementById("v-overview").innerHTML=`
-   <div><h2>七所学校一览</h2><p class="legend">已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
+   <div><h2>现在只推进 ${act.map(s=>esc(s.tab||s.name)).join("、")}</h2><p class="legend">其他学校暂停，折叠在页面下方。已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
    ${(DATA.banners||[]).map(b=>`<section class="banner"><b>${esc(b.title)}</b><p>${esc(b.text)}</p>${b.copy?`<div class="bcopy"><span class="en">${esc(b.copy)}</span><button type="button" class="linkbtn" data-copy="${esc(b.copy)}">复制</button></div>`:""}${b.foot?`<p class="muted">${esc(b.foot)}</p>`:""}</section>`).join("")}
+   ${act.map(s=>decideHtml(s.id)).join("")}
    ${tasksHtml("home")}
    <div class="sgrid">${cards}</div>
    <section class="tray"><h2>等你处理（${tray.length}）</h2><ol>${tray.join("")}</ol></section>
    <section class="pfsec"><div><h2>作品集现状</h2><p class="legend">${DATA.pfCaptured} 从 Figma 截的每一页，点任意一页放大翻看，不用登录 Figma。作品集改了之后我会重新截图。</p></div>
-   ${pfs.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页 · <span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></span></div>${thumbs(b)}</div>`).join("")}</section>`;
+   ${pfs.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页 · <span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></span></div>${thumbs(b)}</div>`).join("")}</section>
+   <details class="paused"><summary><h2 style="display:inline">暂停 / 已提交（${rest.length} 所）</h2></summary><p class="legend">这些学校先不推进，页面和待办都保留，恢复时直接接着做。</p><div class="sgrid">${rest.map(mk).join("")}</div>
+   ${pfRest.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页</span></div>${thumbs(b)}</div>`).join("")}</details>`;
   tkFill(document.getElementById("v-overview"));
 }
+function decideHtml(id){const D=(DATA.decide||{})[id];if(!D)return"";
+  return `<section class="tasks decide" aria-label="需要你决定"><div class="tk-head"><h3>${esc(D.title)}</h3><span class="meta2">${esc(D.asof||"")}</span></div>
+   <ol style="margin:0;padding-left:1.3em">${D.decide.map(x=>`<li style="margin:.35em 0"><b>${esc(x.t)}</b>${x.href?` <a class="jump" href="${esc(x.href)}">去回答 →</a>`:""}${x.n?`<br><span class="muted" style="font-size:.86rem">${esc(x.n)}</span>`:""}</li>`).join("")}</ol>
+   ${D.todo&&D.todo.length?`<h4 style="margin:.6em 0 .2em">你自己要做的</h4><ul style="margin:0;padding-left:1.3em">${D.todo.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+   ${D.done&&D.done.length?`<p class="muted" style="margin:.6em 0 0;font-size:.84rem">已定：${D.done.map(esc).join("；")}</p>`:""}</section>`}
+function isPaused(id){return (DATA.paused||[]).includes(id)}
 function renderSchool(id){
   const s=schoolOf(id),rs=reqsOf(s),p=progressOf(rs),n=daysLeft(s.deadline),tn=daysLeft(s.target);
   const acct=new Date(new Date(s.target+"T12:00:00").getTime()-7*864e5).toISOString().slice(0,10);
@@ -494,6 +509,7 @@ function renderSchool(id){
     <div class="dates"><div class="date ${n<=7?"hot":""}"><span class="l">官方截止</span><span class="v">${s.deadline}</span><span class="s">${esc(s.deadlineNote||"")}${s.deadlineNote?" · ":""}还有 ${n} 天</span></div>
       <div class="date ${tn<=7?"hot":""}"><span class="l">你的提交目标</span><span class="v">${s.target}</span><span class="s">还有 ${tn} 天</span></div>
       <div class="date"><span class="l">建账号提醒</span><span class="v">${acct}</span><span class="s">提交前一周</span></div></div></div>
+    ${isPaused(id)?`<div class="note"><b>暂停中：</b>现在只推进 Berkeley，这所学校的待办先放着。</div>`:""}${decideHtml(id)}
     ${(DATA.schoolNotes||{})[id]?`<div class="note">${esc(DATA.schoolNotes[id])}</div>`:""}
     <div><h2>需要交的材料</h2><p class="legend">官方要求逐项对照官网，标了来源和核实日期。</p></div>
     ${grp("req","必交")}${grp("opt","选交")}${grp("no","不需要")}
