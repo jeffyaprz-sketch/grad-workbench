@@ -314,6 +314,7 @@ footer ol,footer ul{margin:0;padding-left:18px}
 .tk-msg.ok{color:var(--ok)}.tk-msg.err{color:var(--bad)}
 .todo-link{display:inline-block;font-size:.82rem;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:3px 10px;border-radius:999px;text-decoration:none}
 @media (max-width:520px){.tasks{padding:12px}}
+.ro .tasks textarea,.ro .tasks input,.ro .tasks .wc,.ro .tasks .tk-saved{display:none!important}.ro .tasks label.opt{cursor:default}
 .decide{border-color:var(--accent,#2f6f4f)}
 details.paused{border-top:1px solid var(--line,#ddd);padding-top:12px}
 details.paused>summary{cursor:pointer;list-style:revert}
@@ -440,7 +441,7 @@ function render(){
   document.getElementById("rule").textContent="文书检测通过的标准："+D.passRule;
   document.getElementById("later").innerHTML=(D.later||[]).map(x=>`<li>${esc(x)}</li>`).join("");
   document.getElementById("stabs").innerHTML=`<a href="#overview" data-v="overview">总览<small>${D.schools.length} 所</small></a>`+D.schools.map(s=>`<a href="#${s.id}" data-v="${s.id}">${esc(s.tab||s.name)}<small>${s.submitted?"已提交 ✓":"截止 "+md(s.deadline)}</small></a>`).join("")+`<a href="#compare" data-v="compare">跨校对照<small>经历 · 重复 · 检测</small></a>`;
-  renderOverview();renderMatrix();renderOverlap();renderDetect();route();
+  if(DATA.readOnly)document.body.classList.add("ro");renderOverview();renderMatrix();renderOverlap();renderDetect();route();
 }
 function reqsOf(s){
   return (DATA.reqs[s.id]||[]).map(r=>{
@@ -746,11 +747,11 @@ function renderDoc(id){
 function tasksHtml(id){
   const T=(DATA.tasks||{})[id];if(!T)return"";
   return `<section class="tasks" id="tasks-${id}" aria-label="待办">
-    <div class="tk-head"><h3>${id==="home"?"待办：几所学校共用、要你定的":id.startsWith("school-")?"待办：这所学校要你定或做的":"待办：要你决定和手写的"}</h3><span class="tk-state" data-tkstate></span></div>
+    <div class="tk-head"><h3>${id==="home"?"待办：几所学校共用、要你定的":id.startsWith("school-")?"待办：这所学校要你定或做的":"待办：要你决定和手写的"}</h3>${DATA.readOnly?"":`<span class="tk-state" data-tkstate></span>`}</div>
     <p style="margin:0;font-size:.9rem">${esc(T.intro)}</p>
     ${T.items.map(it=>tkItem(id,it)).join("")}
-    <div class="tk-foot"><button type="button" data-tksend="${id}">填好了，告诉 Claude</button><span class="tk-msg" data-tkmsg></span></div>
-    <p class="meta2" style="margin:0;font-size:.78rem">打字会自动保存（每项右上角显示保存时间），关掉页面也不丢。Claude 每次刷新工作台都会读一遍，转给负责这篇的 session；session 的回复会显示在对应那一项下面。</p>
+    ${DATA.readOnly?`<p class="meta2" style="margin:0;font-size:.82rem">这里只展示进度，每天早上 8 点（太平洋时间）更新一次。要回答或决定的，直接在项目聊天里说。</p>`:`<div class="tk-foot"><button type="button" data-tksend="${id}">填好了，告诉 Claude</button><span class="tk-msg" data-tkmsg></span></div>
+    <p class="meta2" style="margin:0;font-size:.78rem">`}${DATA.readOnly?"":`打字会自动保存（每项右上角显示保存时间），关掉页面也不丢。Claude 每次刷新工作台都会读一遍，转给负责这篇的 session；session 的回复会显示在对应那一项下面。</p>`}
   </section>`;
 }
 function tkStateText(){
