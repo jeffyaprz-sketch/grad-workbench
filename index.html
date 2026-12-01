@@ -321,6 +321,10 @@ details.paused>summary{cursor:pointer;list-style:revert}
 details.paused[open]>summary{margin-bottom:10px}
 .reader.wide{max-width:1120px}
 .annot{padding:0;overflow:hidden}
+.mainline{border:1.5px solid var(--accent);border-radius:12px;padding:14px 18px;margin:14px 0}.mainline h3{margin:0 0 6px}.ml-line{font-weight:600;margin:0 0 8px}.mainline ol{margin:0 0 8px;padding-left:1.3em}.mainline li{margin:2px 0}
+mark.needs{background:#fff3c4;color:#5a4500;padding:1px 3px;border-radius:3px}
+.pn-line .k{color:var(--accent)}.pn-need{background:#fff3c4;border-radius:6px;padding:4px 6px;color:#5a4500}
+@media (prefers-color-scheme:dark){mark.needs,.pn-need{background:#4a3d10;color:#f6e7b0}}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 330px;border-top:1px solid var(--line)}
 .prow:first-child{border-top:0}
 .prow .ptext{padding:18px 26px}
@@ -563,6 +567,9 @@ function briefHtml(id){
     <section class="bx"><h3>内容占比</h3>${share}${b.note?`<p class="muted" style="margin:0;font-size:.84rem">${esc(b.note)}</p>`:""}</section>
   </div>`;
 }
+function needsMark(h){return h.replace(/\[NEEDS:\s*([^\]]*)\]/g,'<mark class="needs">【待你口述】$1</mark>')}
+function mainlineHtml(id){const m=(DATA.mainline||{})[id];if(!m)return"";
+  return `<section class="bx mainline"><h3>主线</h3><p class="ml-line">${esc(m.line)}</p><ol>${(m.arc||[]).map(a=>`<li>${esc(a)}</li>`).join("")}</ol>${m.branch?`<p><b>支线：</b>${esc(m.branch)}</p>`:""}${m.src?`<p class="muted" style="font-size:.8rem;margin:0">${esc(m.src)}</p>`:""}</section>`}
 function annotHtml(id,txt,e){
   const notes=(DATA.notes||{})[id],parts=((DATA.brief||{})[id]||{}).parts||[];
   if(!notes&&!parts.length)return `<article class="prose" id="e-${e.id}">${mdHtml(txt)}</article>`;
@@ -579,10 +586,12 @@ function annotHtml(id,txt,e){
     if(n||pt){side=`<aside class="pnote" style="--pc:${col}"><div class="pn-h"><span class="pn-n">第 ${pn} 段</span>${pt?`<span class="pn-part">${esc(pt.label)}</span>`:""}</div>
       ${n&&n.purpose?`<div><span class="k">目的</span><p>${esc(n.purpose)}</p></div>`:""}
       ${n&&n.says?`<div><span class="k">说了什么</span><p>${esc(n.says)}</p></div>`:""}
+      ${n&&n.line?`<div class="pn-line"><span class="k">怎么推主线</span><p>${esc(n.line)}</p></div>`:""}
+      ${n&&n.need?`<div class="pn-need"><span class="k">要你口述</span><p>${esc(n.need)}</p></div>`:""}
       ${n&&n.match?`<div><span class="k">对上题目哪一点</span><p>${esc(n.match)}</p></div>`:(pt&&pt.answers?`<div><span class="k">对上题目哪一点</span><p>${esc(pt.answers)}</p></div>`:"")}
       <span class="pn-w">${w} 词</span></aside>`}
     else side=`<aside class="pnote"><span class="pn-n">第 ${pn} 段 · ${w} 词</span></aside>`;
-    return `<div class="prow"><div class="ptext">${mdHtml(c)}</div>${side}</div>`;
+    return `<div class="prow"><div class="ptext">${needsMark(mdHtml(c))}</div>${side}</div>`;
   }).join("");
   return `<article class="prose annot" id="e-${e.id}">${rows}</article>`;
 }
@@ -595,7 +604,7 @@ function renderRead(id){
     <p class="meta">${esc(e.version)} · ${e.words?e.words.toLocaleString()+" 词 · ":""}上限 ${esc(e.limit)} · <span class="pill ${e.status}">${STATUS[e.status]}</span></p>
     <p class="meta">这是 ${esc(DATA.fullAsOf||"")} 从文书文件夹读到的版本。本地 session 改稿后，我刷新工作台时会同步。可以直接选中一段文字留评论。</p></div>
     ${tasksHtml(id)}
-    ${briefHtml(id)}
+    ${briefHtml(id)}${mainlineHtml(id)}
     <h3 style="margin:6px 0 0">正文${(DATA.notes||{})[id]||((DATA.brief||{})[id]||{}).parts?"<span class=\"muted\" style=\"font-weight:400;font-size:.82rem\">　右侧是每一段的作用</span>":""}</h3>
     ${annotHtml(id,txt,e)}${askBlock(e.id)}</div>`;
   showAsks();tkFill(v);
