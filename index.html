@@ -477,7 +477,7 @@ function renderOverview(){
   document.getElementById("v-overview").innerHTML=`
    <div><h2>现在只推进 ${act.map(s=>esc(s.tab||s.name)).join("、")}</h2><p class="legend">其他学校暂停，折叠在页面下方。已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
    ${(DATA.banners||[]).map(b=>`<section class="banner"><b>${esc(b.title)}</b><p>${esc(b.text)}</p>${b.copy?`<div class="bcopy"><span class="en">${esc(b.copy)}</span><button type="button" class="linkbtn" data-copy="${esc(b.copy)}">复制</button></div>`:""}${b.foot?`<p class="muted">${esc(b.foot)}</p>`:""}</section>`).join("")}
-   ${act.map(s=>decideHtml(s.id)).join("")}
+   ${act.slice().sort((a,b)=>(b.id==="penn")-(a.id==="penn")).map(s=>decideHtml(s.id)).join("")}
    ${tasksHtml("home")}
    <div class="sgrid">${cards}</div>
    <section class="tray"><h2>等你处理（${tray.length}）</h2><ol>${tray.join("")}</ol></section>
@@ -492,6 +492,7 @@ function decideHtml(id){const D=(DATA.decide||{})[id];if(!D)return"";
    <ol style="margin:0;padding-left:1.3em">${D.decide.map(x=>`<li style="margin:.35em 0"><b>${esc(x.t)}</b>${x.href?` <a class="jump" href="${esc(x.href)}">去回答 →</a>`:""}${x.n?`<br><span class="muted" style="font-size:.86rem">${esc(x.n)}</span>`:""}</li>`).join("")}</ol>
    ${D.todo&&D.todo.length?`<h4 style="margin:.6em 0 .2em">你自己要做的</h4><ul style="margin:0;padding-left:1.3em">${D.todo.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
    ${D.done&&D.done.length?`<p class="muted" style="margin:.6em 0 0;font-size:.84rem">已定：${D.done.map(esc).join("；")}</p>`:""}</section>`}
+function act0(){return DATA.schools.filter(s=>!s.submitted&&!isPaused(s.id)).map(s=>esc(s.tab||s.name)).join("、")}
 function isPaused(id){return (DATA.paused||[]).includes(id)}
 function renderSchool(id){
   const s=schoolOf(id),rs=reqsOf(s),p=progressOf(rs),n=daysLeft(s.deadline),tn=daysLeft(s.target);
@@ -510,7 +511,7 @@ function renderSchool(id){
     <div class="dates"><div class="date ${n<=7?"hot":""}"><span class="l">官方截止</span><span class="v">${s.deadline}</span><span class="s">${esc(s.deadlineNote||"")}${s.deadlineNote?" · ":""}还有 ${n} 天</span></div>
       <div class="date ${tn<=7?"hot":""}"><span class="l">你的提交目标</span><span class="v">${s.target}</span><span class="s">还有 ${tn} 天</span></div>
       <div class="date"><span class="l">建账号提醒</span><span class="v">${acct}</span><span class="s">提交前一周</span></div></div></div>
-    ${isPaused(id)?`<div class="note"><b>暂停中：</b>现在只推进 Berkeley，这所学校的待办先放着。</div>`:""}${decideHtml(id)}
+    ${isPaused(id)?`<div class="note"><b>暂停中：</b>现在只推进 ${act0()}，这所学校的待办先放着。</div>`:""}${decideHtml(id)}
     ${(DATA.schoolNotes||{})[id]?`<div class="note">${esc(DATA.schoolNotes[id])}</div>`:""}
     <div><h2>需要交的材料</h2><p class="legend">官方要求逐项对照官网，标了来源和核实日期。</p></div>
     ${grp("req","必交")}${grp("opt","选交")}${grp("no","不需要")}
