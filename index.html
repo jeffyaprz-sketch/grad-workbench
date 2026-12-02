@@ -714,7 +714,8 @@ function renderHandoff(){const H=DATA.handoff,v=document.getElementById("v-hando
   </tbody></table></div>
   <div class="ho-texts">${H.essays.filter(e=>e.id).map(e=>txt(e.id,sn(e.school)+" · "+e.name+" · "+e.ver)+(e.alt?txt(e.alt,sn(e.school)+" · "+e.name+" · "+e.altname):"")).join("")}</div>
   <h3 class="ho-h">作品集</h3>
-  <div class="scroll"><table class="ho-tbl"><thead><tr><th>作品集</th><th>现在在哪</th><th>交之前要做</th></tr></thead><tbody>${H.pf.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.where==="已交"?esc(x.where):`<span class="ho-chip bad">${esc(x.where)}，还没导出 PDF</span>`}</td><td>${esc(x.need)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="scroll"><table class="ho-tbl"><thead><tr><th>作品集</th><th>现在在哪</th><th>交之前要做</th></tr></thead><tbody>${H.pf.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.where==="已交"?esc(x.where):x.link&&/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">在 Drive 打开 PDF</a>`:`<span class="ho-chip bad">${esc(x.where)}，还没导出 PDF</span>`}</td><td>${esc(x.need)}</td></tr>`).join("")}</tbody></table></div>
+  ${H.pfFolder?`<p class="muted">所有 PDF 在这个 Drive 文件夹：<a href="${esc(H.pfFolder)}" target="_blank" rel="noopener">作品集 PDF</a>。<b>现在只有 Jeff 本人能打开，要 Jeff 先把文件夹共享给家人。</b></p>`:""}
   <h3 class="ho-h">推荐信</h3><table class="ho-tbl"><tbody>${H.recs.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>
   <h3 class="ho-h">每所学校的提交步骤</h3><ol class="ho-steps">${H.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
   <h3 class="ho-h">填表常用答案</h3><table class="ho-tbl"><tbody>${H.forms.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>
