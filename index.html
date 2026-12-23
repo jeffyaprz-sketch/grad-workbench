@@ -3,6 +3,7 @@
 <title>申研文书工作台</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="2027 申请进度、各校截止日期、文书全文和逐段说明、作品集、以防万一交接页">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -469,6 +470,7 @@ function reqsOf(s){
     if(r.essays){const es=r.essays.map(id=>allEssays().find(e=>e.id===id)).filter(Boolean);const ms=es.map(e=>E2M[e.status]);
       st=ms.includes("you")?"you":ms.every(m=>m==="done")?"done":ms.every(m=>["done","almost"].includes(m))?"almost":ms.includes("todo")&&ms.length===1?"todo":"doing";}
     if(r.book){const b=allBooks().find(x=>x.id===r.book);if(b)st=B2M(b.status);}
+    if(s.submitted){const w=/推荐/.test(r.item)&&((DATA.waits||{})[s.id]||[]).some(x=>x.who==="rec");return {...r,st:r.need==="opt"?"na":w?"doing":"done",progress:w?"还有信没到":r.need==="req"?"已随申请提交":"",next:""}}
     return {...r,st};
   });
 }
@@ -495,7 +497,7 @@ function renderOverview(){
   const pfAll=allBooks().filter(b=>bookPages(b).length),pfs=pfAll.filter(b=>!isPaused(b.school)&&!b.schoolObj?.submitted),pfRest=pfAll.filter(b=>!pfs.includes(b));
   const sub=DATA.schools.filter(s=>s.submitted).length;
   document.getElementById("v-overview").innerHTML=`
-   <div><h2>现在只推进 ${act.map(s=>esc(s.tab||s.name)).join("、")}</h2><p class="legend">其他学校暂停，折叠在页面下方。已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
+   <div><h2>现在只推进 ${act.map(s=>esc(s.tab||s.name)).join("、")}</h2><p class="legend">其他学校折叠在页面下方。已提交 ${sub} 所。绿色进度条是完成的材料，浅绿是基本完成（比如过了检测、等最后看一眼）。“还剩什么”只列必交和你决定要交的。</p></div>
    ${(DATA.banners||[]).map(b=>`<section class="banner"><b>${esc(b.title)}</b><p>${esc(b.text)}</p>${b.copy?`<div class="bcopy"><span class="en">${esc(b.copy)}</span><button type="button" class="linkbtn" data-copy="${esc(b.copy)}">复制</button></div>`:""}${b.foot?`<p class="muted">${esc(b.foot)}</p>`:""}</section>`).join("")}
    ${act.slice().sort((a,b)=>(b.id==="penn")-(a.id==="penn")).map(s=>decideHtml(s.id)).join("")}
    ${tasksHtml("home")}
@@ -503,7 +505,7 @@ function renderOverview(){
    <section class="tray"><h2>等你处理（${tray.length}）</h2><ol>${tray.join("")}</ol></section>
    <section class="pfsec"><div><h2>作品集现状</h2><p class="legend">${DATA.pfCaptured} 从 Figma 截的每一页，点任意一页放大翻看，不用登录 Figma。作品集改了之后我会重新截图。</p></div>
    ${pfs.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页 · <span class="pill ${B2M(b.status)}">${MST[B2M(b.status)]}</span></span></div>${thumbs(b)}</div>`).join("")}</section>
-   <details class="paused"><summary><h2 style="display:inline">暂停 / 已提交（${rest.length} 所）</h2></summary><p class="legend">这些学校先不推进，页面和待办都保留，恢复时直接接着做。</p><div class="sgrid">${rest.map(mk).join("")}</div>
+   <details class="paused"><summary><h2 style="display:inline">已提交 / 暂停（${rest.length} 所）</h2></summary><p class="legend">已提交的学校不用再改，只等推荐信和结果。</p><div class="sgrid">${rest.map(mk).join("")}</div>
    ${pfRest.map(b=>`<div class="pfrow"><div class="h"><b>${esc(b.title)}</b><span class="muted" style="font-size:.82rem">${esc(b.paper)} · ${bookPages(b).length} 页</span></div>${thumbs(b)}</div>`).join("")}</details>`;
   tkFill(document.getElementById("v-overview"));
 }
@@ -529,8 +531,8 @@ function renderSchool(id){
       <p class="school-sum" style="margin-top:6px">${esc(s.summary)}</p>
       <div class="facts" style="margin-top:8px"><span>负责：${esc(s.owner)}</span>${s.portal?`<span>申请系统：${esc(s.portal)}</span>`:""}<span>材料就绪 ${p.ok}/${p.total}</span></div></div>
     <div class="dates"><div class="date ${n<=7?"hot":""}"><span class="l">官方截止</span><span class="v">${s.deadline}</span><span class="s">${esc(s.deadlineNote||"")}${s.deadlineNote?" · ":""}还有 ${n} 天</span></div>
-      <div class="date ${tn<=7?"hot":""}"><span class="l">你的提交目标</span><span class="v">${s.target}</span><span class="s">还有 ${tn} 天</span></div>
-      <div class="date"><span class="l">建账号提醒</span><span class="v">${acct}</span><span class="s">提交前一周</span></div></div></div>
+      ${s.submitted?`<div class="date"><span class="l">已提交</span><span class="v">${s.submitted}</span></div>`:`<div class="date ${tn<=7?"hot":""}"><span class="l">你的提交目标</span><span class="v">${s.target}</span><span class="s">还有 ${tn} 天</span></div>
+      <div class="date"><span class="l">建账号提醒</span><span class="v">${acct}</span><span class="s">提交前一周</span></div>`}</div></div>
     ${isPaused(id)?`<div class="note"><b>暂停中：</b>现在只推进 ${act0()}，这所学校的待办先放着。</div>`:""}${decideHtml(id)}
     ${(DATA.schoolNotes||{})[id]?`<div class="note">${esc(DATA.schoolNotes[id])}</div>`:""}
     <div><h2>需要交的材料</h2><p class="legend">官方要求逐项对照官网，标了来源和核实日期。</p></div>
@@ -695,18 +697,18 @@ function renderDetect(){
 
 function renderHandoff(){const H=DATA.handoff,v=document.getElementById("v-handoff");if(!H){v.innerHTML="";return}
   const sn=id=>{const s=H.schools.find(x=>x.id===id)||DATA.schools.find(x=>x.id===id);return s?s.name:id};
-  const chip=t=>`<span class="ho-chip ${t==="可以交"?"ok":t==="别人做不了"||t.startsWith("没")||t.startsWith("还没")?"bad":"mid"}">${esc(t)}</span>`;
+  const chip=t=>`<span class="ho-chip ${t==="可以交"||t==="已交"?"ok":t==="别人做不了"||t.startsWith("没")||t.startsWith("还没")?"bad":"mid"}">${esc(t)}</span>`;
   const txt=(id,label)=>`<details class="ho-txt"><summary>${esc(label)}</summary><div class="ho-tools"><button type="button" class="ho-copy" data-t="${esc(id)}">复制全文</button><span class="muted">${(H.texts[id]||"").split(/\s+/).filter(Boolean).length} 词</span></div><pre>${esc(H.texts[id]||"")}</pre></details>`;
-  const sch=H.schools.slice().sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const sch=H.schools.slice().sort((a,b)=>(!!a.done-!!b.done)||a.deadline.localeCompare(b.deadline));
   v.innerHTML=`<div class="ho">
   <section class="ho-hero"><h2>以防万一：申请交接页</h2>
-   <p>如果 Jeff 一段时间联系不上，家人可以照这一页把申请交掉。截至 ${esc(H.asof)}。按截止日期排序，红色是别人代替不了或还没准备好的。</p>
+   <p>如果 Jeff 一段时间联系不上，家人可以照这一页把申请交掉。截至 ${esc(H.asof)}。还没交的排在前面，标了「已交」的不要再交。红色是别人代替不了或还没准备好的。</p>
    <p class="muted">这一页没有任何密码。网申账号的登录方式由 Jeff 另外当面交给你。</p></section>
   <section class="ho-box warn"><h3>Jeff 出门前要做的（不做的话家人进不了网申、拿不到文件）</h3><ol>${H.jeff.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></section>
   <h3 class="ho-h">各校截止和还差什么</h3>
-  <div class="ho-grid">${sch.map(s=>{const es=H.essays.filter(e=>e.school===s.id);return `<article class="ho-card"><div class="ho-top"><b>${esc(s.name)}</b><span class="ho-dl">${esc(s.dl)}</span></div>
+  <div class="ho-grid">${sch.map(s=>{const es=H.essays.filter(e=>e.school===s.id);return `<article class="ho-card"><div class="ho-top"><b>${esc(s.name)}</b><span class="ho-dl">${s.done?`已交 ${esc(s.done)}，不要再交`:esc(s.dl)}</span></div>
     ${s.target?`<p class="muted">${esc(s.target)}</p>`:""}<p><span class="k">网申</span>${esc(s.portal)}</p><p><span class="k">现在</span>${esc(s.state)}</p>
-    <p class="k">还差</p><ul>${s.missing.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
+    <p class="k">${s.done?"后面只剩":"还差"}</p><ul>${s.missing.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
     <p class="k">文书</p><ul class="ho-es">${es.map(e=>`<li>${chip(e.ok)} ${esc(e.name)} · ${esc(e.ver)}</li>`).join("")}</ul></article>`}).join("")}</div>
   <h3 class="ho-h">每篇文书的状态和全文</h3>
   <div class="scroll"><table class="ho-tbl"><thead><tr><th>学校</th><th>文书</th><th>版本</th><th>AI 检测（GPTZero）</th><th>Max 审核</th><th>能不能交</th></tr></thead><tbody>
